@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Alongamento a Cada Hora — uma pausa para alongar a cada hora, das 9h às 17h, com vídeo demonstrativo em cada horário." />
+  <title>Alongamento a Cada Hora</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <div>
+        <h1>Alongamento a Cada Hora</h1>
+        <p class="subtitle">Uma pausa para alongar a cada hora, das 9h às 17h.</p>
+      </div>
+      <button type="button" id="todayBtn" class="btn btn-ghost" hidden>Voltar para hoje</button>
+    </header>
+
+    <div class="day-nav" role="group" aria-label="Navegar entre os dias">
+      <button type="button" id="prevDayBtn" class="nav-btn" aria-label="Dia anterior">‹</button>
+      <div class="day-title">
+        <p id="viewDateLabel" class="date-label">Hoje</p>
+        <p id="viewDateSub" class="date-sub">Pausas de hora em hora, das 9h às 17h</p>
+      </div>
+      <button type="button" id="nextDayBtn" class="nav-btn" aria-label="Próximo dia">›</button>
+    </div>
+
+    <p id="errorBox" class="error" role="alert" hidden></p>
+
+    <section class="card hero" aria-label="Progresso do dia">
+      <div class="ring-wrap">
+        <svg id="ringSvg" width="132" height="132" viewBox="0 0 132 132" role="img" aria-label="0 de 9 pausas feitas">
+          <circle cx="66" cy="66" r="56" fill="none" stroke="var(--surface-alt)" stroke-width="12" />
+          <circle id="ringFill" cx="66" cy="66" r="56" fill="none" stroke="var(--accent)" stroke-width="12"
+            stroke-linecap="round" stroke-dasharray="0 351.86" transform="rotate(-90 66 66)" />
+        </svg>
+        <div class="ring-center">
+          <p class="ring-number"><span id="doneCount">0</span><span class="ring-total">/9</span></p>
+          <p class="ring-caption">pausas feitas</p>
+        </div>
+      </div>
+      <div class="hero-text">
+        <p id="heroTitle" class="hero-title">Bora começar o dia?</p>
+        <p id="heroSub" class="muted">Próximo lembrete às 9h</p>
+        <p id="streakBadge" class="streak" hidden></p>
+      </div>
+    </section>
+
+    <section id="reminderBanner" class="card banner" aria-label="Lembrete de alongamento" hidden>
+      <div class="banner-row">
+        <div class="reminder-pulse" aria-hidden="true">⏰</div>
+        <div class="banner-body">
+          <p id="bannerTitle" class="banner-title">Hora de alongar!</p>
+          <p id="bannerDetail" class="banner-detail"></p>
+          <div id="bannerVideo"></div>
+          <div class="actions">
+            <button type="button" id="bannerDoneBtn" class="btn btn-primary">Alonguei ✓</button>
+            <button type="button" id="bannerSkipBtn" class="btn btn-light">Agora não</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Horários do dia">
+      <h2 id="slotsTitle">Pausas de hoje</h2>
+      <ul id="slotList" class="slot-list"></ul>
+    </section>
+
+    <section aria-label="Últimos 7 dias">
+      <h2>Últimos 7 dias</h2>
+      <div class="card">
+        <ul id="historyList" class="history-list"></ul>
+        <p class="muted small">Toque em um dia para ver e corrigir as marcações dele.</p>
+      </div>
+    </section>
+
+    <section aria-label="Lembretes">
+      <h2>Lembretes</h2>
+      <div class="card">
+        <div class="settings-row">
+          <div>
+            <p class="settings-title">Avisar a cada hora</p>
+            <p class="muted">Das 9h às 17h, um aviso a cada hora cheia para você pausar e alongar.</p>
+          </div>
+          <button type="button" id="reminderToggle" class="switch" role="switch" aria-checked="true"
+            aria-label="Avisar a cada hora, das 9h às 17h"><span class="switch-knob"></span></button>
+        </div>
+        <div class="settings-notif">
+          <p id="notifText" class="muted"></p>
+          <button type="button" id="notifBtn" class="btn btn-primary" hidden>Ativar notificações do navegador</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="footerNote" class="footer-note" hidden></p>
+    <p class="footer-note">Seus dados ficam só neste navegador (localStorage). Os vídeos precisam de internet para o YouTube.</p>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
