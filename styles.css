@@ -56,11 +56,35 @@ button:disabled { opacity: .5; cursor: default; }
 
 .container { max-width: 42rem; margin: 0 auto; padding: 0 1rem 2.5rem; }
 .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-top: 1rem; flex-wrap: wrap; }
+.topbar-title { flex: 1 1 12rem; min-width: 0; }
+/* Água: botão "+ 🥛" no topo, ao lado do nome do app — um toque = um copo. */
+.water-add-btn {
+  flex: none; width: 3rem; height: 3rem; min-width: 3rem; min-height: 3rem;
+  border: 0; border-radius: 9999px; background: #1f8fd0; color: #fff;
+  font-size: 1.25rem; font-weight: 800; line-height: 1;
+  display: grid; place-items: center; box-shadow: 0 1px 2px rgb(0 0 0 / .15);
+}
+.water-add-btn:active { background: #1770a8; }
 h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
 .subtitle { color: var(--dim); margin: .25rem 0 0; font-size: .9rem; }
 h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 
 .install-box { margin-top: 1rem; background: var(--green-soft); }
+.install-header { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.install-header-icon { font-size: 1rem; line-height: 1; flex: none; }
+.install-header-title { font-weight: 700; margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.install-collapse-btn {
+  flex: none; width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
+  border: 0; border-radius: 9999px; background: var(--surface); color: var(--accent-strong);
+  font-size: 1.25rem; font-weight: 700; line-height: 1;
+  display: grid; place-items: center; box-shadow: 0 1px 2px rgb(0 0 0 / .08);
+}
+.install-body { margin-top: .75rem; }
+/* Minimizada, a caixa vira só uma barrinha: ícone + título + botão.
+   Ela nunca some por completo — só some de vez quando o app já
+   está instalado (o que esconde a caixa inteira, como antes). */
+.install-box.collapsed { padding: .5rem .75rem; }
+.install-box.collapsed .install-body { display: none; }
 .install-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .install-row p { margin: 0; }
 
@@ -185,6 +209,35 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 }
 .switch[aria-checked="true"] .switch-knob { left: 2rem; }
 
+/* Água: trilho fixo na lateral direita, sempre visível. O conteúdo
+   rola, a garrafa fica no mesmo lugar. A garrafa é alta e estreita
+   (comprida, não larga) e enche de baixo para cima. No topo do trilho
+   fica o botão "+ 🥛" que registra um copo. O container ganha
+   acolchoamento à direita para nada ficar escondido atrás do trilho. */
+.water-rail {
+  position: fixed; top: 50%; right: 0; transform: translateY(-50%);
+  z-index: 20; width: 72px; padding: .5rem .375rem;
+  display: flex; flex-direction: column; align-items: center; gap: .5rem;
+  background: var(--surface); border: 1px solid var(--border); border-right: 0;
+  border-radius: 1rem 0 0 1rem; box-shadow: -2px 0 8px rgb(0 0 0 / .08);
+  text-align: center;
+}
+.water-rail.goal { outline: 2px solid #1f8fd0; }
+.bottle { width: 46px; flex: none; display: flex; flex-direction: column; }
+.bottle-cap { width: 20px; height: 9px; margin: 0 auto; background: #1f8fd0; border-radius: 4px 4px 2px 2px; }
+.bottle-neck { width: 24px; height: 10px; margin: 0 auto; border: 3px solid #1f8fd0; border-top: 0; border-bottom: 0; background: var(--surface-alt); }
+.bottle-body { position: relative; height: clamp(180px, 42vh, 340px); border: 3px solid #1f8fd0; border-radius: 4px 4px 16px 16px; overflow: hidden; background: var(--surface-alt); }
+.bottle-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: linear-gradient(#7cc6f5, #1f8fd0); transition: height .3s ease; }
+.bottle-pct { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: .8rem; text-shadow: 0 0 4px var(--surface), 0 1px 2px var(--surface); }
+.water-total { font-size: .8rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
+.water-glasses { font-size: .7rem; color: var(--dim); margin: 0; }
+.water-undo-btn {
+  width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem;
+  border: 0; border-radius: 9999px; background: var(--surface-alt); color: var(--text);
+  font-size: 1.125rem; display: grid; place-items: center;
+}
+.water-msg { font-size: .65rem; color: var(--dim); margin: 0; line-height: 1.3; }
+
 /* Alongamento avulso: um botão grande, formulário simples, lista do dia. */
 .avulso-card { margin-top: 1rem; }
 .avulso-card .settings-title { font-size: 1.125rem; }
@@ -242,6 +295,11 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 
 /* Telas médias (tablet): o container já limita a largura; só garante
    que o anel e o texto não espremam um ao outro. */
+@media (max-width: 820px) {
+  /* O trilho fixo da água (72px) fica na borda direita da tela e
+     passaria por cima do conteúdo — abre espaço à direita. */
+  .container { padding-right: calc(72px + 1rem); }
+}
 @media (max-width: 768px) {
   .hero { gap: 1rem; }
   .slot-head { gap: .625rem; }
@@ -251,7 +309,13 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
    aperta os espaçamentos e deixa os botões com alvo de toque grande. */
 @media (max-width: 480px) {
   body { font-size: 15px; }
-  .container { padding: 0 .75rem 2rem; }
+  .container { padding: 0 calc(64px + .5rem) 2rem .75rem; }
+  /* Trilho da água mais fino no celular (64px), mas sempre visível. */
+  .water-rail { width: 64px; padding: .375rem .25rem; gap: .375rem; }
+  .bottle { width: 42px; }
+  .bottle-body { height: clamp(160px, 38vh, 300px); }
+  .water-add-btn { width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; font-size: 1.125rem; }
+  .water-undo-btn { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; }
   h1 { font-size: 1.25rem; }
   h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
   .card { padding: 1rem; border-radius: 1.25rem; }

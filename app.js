@@ -29,6 +29,10 @@ var SETTINGS_KEY = "alongamento-reminders-v1";
 var DISMISSED_KEY = "alongamento-video-dismissed-v1";
 var WEEKDAYS_KEY = "alongamento-weekdays-v1";
 var ADHOC_KEY = "alongamento-avulsos-v1";
+var WATER_KEY = "alongamento-agua-v1";
+var WATER_GLASS_ML = 150; // cada copo, por padrão
+var WATER_GOAL_ML = 3000; // meta do dia: 3 litros
+var WATER_GOAL_GLASSES = WATER_GOAL_ML / WATER_GLASS_ML; // 20 copos
 /* Partes do corpo para alongamento avulso. "Geral" é o padrão quando
    não se quer especificar; as demais podem ser combinadas. */
 var ADHOC_PARTS = ["Pescoço e ombros", "Coluna e costas", "Punhos e mãos", "Quadril e pernas", "Peito e postura", "Laterais do tronco", "Pernas e panturrilhas", "Corpo todo"];
@@ -146,6 +150,25 @@ function getAdhocFor(dateKey) {
   return state.adhoc.filter(function (e) { return e.dateKey === dateKey; });
 }
 function countAdhoc(dateKey) { return getAdhocFor(dateKey).length; }
+/* Água: um toque no "+ 🥛" = um copo de 150 ml. Guardado por data
+   (AAAA-MM-DD → número de copos); um dia novo começa em 0 e o total
+   de um dia passado fica salvo separado, só para consulta. */
+function loadWater() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(WATER_KEY) || "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    var out = {};
+    Object.keys(raw).forEach(function (k) {
+      var n = Number(raw[k]);
+      if (isFinite(n) && n > 0) out[k] = Math.floor(n);
+    });
+    return out;
+  } catch (e) { return {}; }
+}
+function saveWater(map) {
+  try { localStorage.setItem(WATER_KEY, JSON.stringify(map)); } catch (e) { showError("Não consegui salvar os copos d'água neste navegador."); }
+}
+function getWaterCount(dateKey) { return state.water[dateKey] || 0; }
 function isWeekdayActive(dayIndex) {
   return !!state.weekdays[dayIndex];
 }
@@ -192,6 +215,7 @@ var state = {
   dismissed: loadDismissed(),
   weekdays: loadWeekdays(),
   adhoc: loadAdhoc(),
+  water: loadWater(),
   notified: {},
   notifPerm: (typeof Notification === "undefined" ? "unsupported" : Notification.permission)
 };
@@ -482,6 +506,32 @@ function render() {
   }
   adhocList.innerHTML = aHtml;
 
+  // Água do dia exibido, no trilho fixo da lateral direita (o botão
+  // "+ 🥛" soma sempre no dia de hoje, mesmo quando se está vendo um
+  // dia passado — aí o total é só consulta).
+  var waterCount = getWaterCount(viewDateKey);
+  var waterMl = waterCount * WATER_GLASS_ML;
+  var waterPct = Math.min(100, Math.round(waterMl / WATER_GOAL_ML * 100));
+  var waterGoalReached = waterMl >= WATER_GOAL_ML;
+  var waterFill = $("waterFill");
+  if (waterFill) waterFill.style.height = waterPct + "%";
+  var waterPctEl = $("waterPct");
+  if (waterPctEl) waterPctEl.textContent = waterPct + "%";
+  $("waterTotal").textContent = waterMl + " ml";
+  $("waterGlasses").textContent = waterCount + "/20 copos";
+  var waterLeft = WATER_GOAL_GLASSES - waterCount;
+  $("waterMsg").textContent = waterGoalReached
+    ? "Meta batida! 💧"
+    : isToday
+      ? "Faltam " + waterLeft + (waterLeft === 1 ? " copo" : " copos")
+      : "Total do dia";
+  var waterUndoBtn = $("waterUndoBtn");
+  waterUndoBtn.disabled = !(isToday && waterCount > 0);
+  var waterRail = $("waterRail");
+  if (waterRail) waterRail.classList.toggle("goal", waterGoalReached);
+  var bottle = $("waterBottle");
+  if (bottle) bottle.setAttribute("aria-label", "Garrafa de água: " + waterMl + " ml de " + WATER_GOAL_ML + " ml (" + waterPct + "% da meta)");
+
   var footer = $("footerNote");
   if (doneToday > 0 && isToday) {
     footer.hidden = false;
@@ -637,6 +687,24 @@ $("adhocList").addEventListener("click", function (e) {
   saveAdhoc(state.adhoc);
   render();
 });
+/* Água: um toque no "+ 🥛" = um copo de 150 ml no dia de hoje, sem
+   formulário nem confirmação. "Desfazer" tira o último copo do dia
+   (nunca abaixo de 0). */
+$("waterAddBtn").addEventListener("click", function () {
+  var todayKey = dateKeyOf(state.now);
+  state.water[todayKey] = getWaterCount(todayKey) + 1;
+  saveWater(state.water);
+  render();
+});
+$("waterUndoBtn").addEventListener("click", function () {
+  var todayKey = dateKeyOf(state.now);
+  var n = getWaterCount(todayKey);
+  if (n <= 0) return;
+  if (n === 1) delete state.water[todayKey];
+  else state.water[todayKey] = n - 1;
+  saveWater(state.water);
+  render();
+});
 $("notifBtn").addEventListener("click", function () {
   if (typeof Notification === "undefined") return;
   Notification.requestPermission().then(function (perm) {
@@ -663,6 +731,37 @@ function updateInstallBox() {
   var btn = $("installBtn");
   if (btn) btn.disabled = !deferredInstallPrompt;
 }
+
+/* Caixa de instalação retrátil: o botão "−" / "+" no canto superior
+   direito minimiza a caixa para uma barrinha (ícone + título + botão),
+   sem escondê-la por completo. O estado fica salvo no localStorage e
+   vale entre recarregamentos. Só some de vez quando o app já está
+   instalado — aí updateInstallBox() esconde a caixa inteira. */
+var INSTALL_COLLAPSED_KEY = "alongamento-install-collapsed-v1";
+function loadInstallCollapsed() {
+  try { return localStorage.getItem(INSTALL_COLLAPSED_KEY) === "1"; } catch (e) { return false; }
+}
+function saveInstallCollapsed(collapsed) {
+  try { localStorage.setItem(INSTALL_COLLAPSED_KEY, collapsed ? "1" : "0"); } catch (e) { /* ignora */ }
+}
+function applyInstallCollapsed(collapsed) {
+  try {
+    var box = $("installBox");
+    var btn = $("installCollapseBtn");
+    if (!box || !btn) return;
+    box.classList.toggle("collapsed", !!collapsed);
+    btn.setAttribute("aria-expanded", String(!collapsed));
+    btn.setAttribute("aria-label", collapsed ? "Expandir a seção de instalação" : "Minimizar a seção de instalação");
+    btn.textContent = collapsed ? "+" : "−";
+  } catch (e) { /* ignora: a caixa continua visível e expandida */ }
+}
+$("installCollapseBtn").addEventListener("click", function () {
+  var box = $("installBox");
+  if (!box) return;
+  var collapsed = !box.classList.contains("collapsed");
+  applyInstallCollapsed(collapsed);
+  saveInstallCollapsed(collapsed);
+});
 window.addEventListener("beforeinstallprompt", function (e) {
   e.preventDefault();
   deferredInstallPrompt = e;
@@ -705,6 +804,7 @@ function scrollToHash() {
 window.addEventListener("hashchange", scrollToHash);
 
 updateInstallBox();
+applyInstallCollapsed(loadInstallCollapsed()); // restaura a caixa minimizada, se estava
 renderWeekdays(); // garante a lista de dias mesmo antes do primeiro render()
 setInterval(function () { state.now = new Date(); render(); }, 20000);
 render();

@@ -14,6 +14,7 @@ Versão standalone, sem dependências: só HTML, CSS e JavaScript puro. Não pre
 - **Vídeos:** cada horário tem o botão **“Ver como fazer”**, que abre o vídeo do YouTube incorporado dentro da própria página (com o link **“Assistir no YouTube”** como alternativa). Quando chega a hora do alongamento, o vídeo daquela pausa abre sozinho e toca em loop, sem som — toque no vídeo para ativar o som. Dá para fechar o vídeo; ele só não reabre naquele horário.
 - **Histórico:** veja e corrija as marcações dos últimos 7 dias, navegando entre os dias e voltando para hoje. Os alongamentos avulsos aparecem no histórico como “+N avulsos” ao lado da contagem do dia.
 - **Alongamento avulso:** fez um alongamento fora dos horários? Toque em **“Registrei um alongamento agora”**, marque o que você alongou (ou deixe em “Geral”) e toque em **“Salvar alongamento”**. Pronto, em 2 passos. Os avulsos ficam salvos com data e hora, aparecem na lista do dia (com “Desfazer” para apagar) e no histórico — mas **não contam** no anel de 9 pausas, não contam na sequência de dias e não disparam lembretes.
+- **Água do dia:** na lateral direita da página fica um trilho fixo com uma garrafa alta e estreita e o botão **“+ 🥛”** no topo dela — um toque registra um copo d'água de **150 ml**, sem formulário. A meta é **3 litros por dia** (20 copos), e a garrafa enche de baixo para cima conforme você bebe, mostrando **“X ml”**, **“Y/20 copos”** e quantos copos faltam, com um botão **“↩ Desfazer”** para tirar o último copo. O conteúdo rola para cima e para baixo, mas a garrafa fica sempre no mesmo lugar, visível. Cada dia começa em 0; o total de um dia passado fica salvo para consulta.
 - **Responsivo:** o layout se adapta do celular (a partir de 320px) ao computador, com alvos de toque de pelo menos 44px e vídeo em 16:9 ocupando a largura da tela, sem rolagem horizontal.
 
 ## Alongamento avulso (fora dos horários)
@@ -30,6 +31,17 @@ O que os avulsos fazem e o que não fazem:
 - Ficam salvos com data e hora, aparecem na lista do dia (com “Desfazer” para apagar) e contam no histórico como “+N avulsos”.
 - **Não contam** no anel de 9 pausas do dia, **não contam** na sequência de dias e **não disparam** lembretes — o anel e a sequência são só das pausas de hora em hora.
 
+## Água do dia
+
+Alongar e beber água andam juntos — por isso o app também acompanha a água do dia, num trilho fixo na **lateral direita** da página: uma garrafa alta e estreita que fica sempre visível, no mesmo lugar, enquanto o resto do conteúdo rola para cima e para baixo. No celular ela fica mais fina (64px); no computador, um pouco mais larga (72px) — e o conteúdo tem espaço à direita para nada ficar escondido atrás dela.
+
+- **Registrar:** no topo da garrafa, toque no botão **“+ 🥛”**. Cada toque soma **um copo de 150 ml** ao total de hoje. Sem formulário, sem confirmação — é só tocar.
+- **Meta:** **3 litros por dia** (3000 ml = 20 copos de 150 ml).
+- **Garrafinha:** a garrafa enche de baixo para cima conforme você bebe, mostrando a porcentagem dentro dela, e abaixo dela o total em ml (**“750 ml”**), quantos copos já foram (**“5/20 copos”**) e quantos faltam. Quando a meta é batida, aparece **“Meta batida! 💧”**.
+- **Desfazer:** tocou sem querer? O botão **“↩”** no trilho tira um copo do total de hoje (nunca abaixo de 0).
+- **Por dia:** cada dia começa em 0. Navegando para um dia passado, você vê o total de água daquele dia (só consulta — o botão “+ 🥛” soma sempre no dia de hoje, e o “Desfazer” só vale para hoje).
+- Os copos ficam salvos no navegador (`localStorage`, chave `alongamento-agua-v1`, por data), junto com o resto dos dados do app. A água **não conta** nas pausas de alongamento nem na sequência de dias — é um acompanhamento separado.
+
 ## Instalar no telefone (PWA)
 
 O app é um PWA e pode ser instalado na tela de início, sem loja de aplicativos. O ícone é um SVG (sem imagens PNG) e o service worker guarda o app para uso offline.
@@ -40,7 +52,7 @@ O app é um PWA e pode ser instalado na tela de início, sem loja de aplicativos
 2. Toque no menu **⋮** e depois em **“Instalar app”** ou **“Adicionar à tela inicial”**.
 3. Confirme. O app abre em tela cheia, como um aplicativo instalado.
 
-A seção **“Instalar no telefone”** aparece sempre dentro do próprio app: quando o navegador oferece a instalação, o botão **“Instalar app”** fica ativo; antes disso, ele fica desativado e o texto ao lado explica como instalar manualmente (Chrome: menu ⋮ > “Instalar app”; iPhone/iPad: Compartilhar > “Adicionar à Tela de Início”).
+A seção **“Instalar no telefone”** aparece sempre dentro do próprio app: quando o navegador oferece a instalação, o botão **“Instalar app”** fica ativo; antes disso, ele fica desativado e o texto ao lado explica como instalar manualmente (Chrome: menu ⋮ > “Instalar app”; iPhone/iPad: Compartilhar > “Adicionar à Tela de Início”). O botão **“−”** no canto superior direito da seção minimiza a caixa para uma barrinha (sem escondê-la por completo); toque em **“+”** para expandir de novo — a preferência fica salva no navegador.
 
 ### iPhone / iPad (Safari)
 
@@ -118,7 +130,7 @@ Depois abra o endereço que aparecer no terminal (geralmente http://localhost:30
 ## O que você precisa saber
 
 - **Sem instalação:** não há `package.json`, `node_modules`, build nem banco de dados. São só os arquivos `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon.svg` e os dois arquivos do widget em `widgets/`.
-- **Seus dados ficam no navegador:** marcações, alongamentos avulsos, lembretes, dias da semana e preferências são salvos em `localStorage`, neste navegador e neste aparelho. Apagar os dados do site apaga o histórico. Não há conta, login nem sincronização entre aparelhos.
+- **Seus dados ficam no navegador:** marcações, alongamentos avulsos, copos d'água, lembretes, dias da semana e preferências são salvos em `localStorage`, neste navegador e neste aparelho. Apagar os dados do site apaga o histórico. Não há conta, login nem sincronização entre aparelhos.
 - **Vídeos precisam de internet:** os vídeos são incorporados do YouTube. Sem internet, o app abre e as marcações funcionam, mas os vídeos não carregam.
 - **Lembretes só funcionam com a página aberta:** os lembretes são temporizadores dentro da página, não são agendamentos do servidor nem do sistema. Para receber o aviso na hora, deixe a aba do app aberta. A notificação do navegador também precisa de permissão (o app pede quando você clica em “Ativar notificações do navegador”) e da página aberta.
 - **Autoplay sem som:** os navegadores só permitem reprodução automática sem som. Por isso, o vídeo que abre sozinho na hora da pausa começa mudo e em loop — toque no vídeo para ativar o som.
@@ -127,9 +139,9 @@ Depois abra o endereço que aparecer no terminal (geralmente http://localhost:30
 
 | Arquivo | O que é |
 | --- | --- |
-| `index.html` | Estrutura da página (título, anel de progresso, banner, lista de horários, histórico, lembretes e dias da semana). |
+| `index.html` | Estrutura da página (título, trilho fixo da água na lateral direita, anel de progresso, banner, lista de horários, histórico, lembretes e dias da semana). |
 | `styles.css` | Toda a aparência do app (cores, modo claro/escuro, anel, banner, botões e o layout responsivo). |
-| `app.js` | Toda a lógica: horários, marcações, progresso, sequência, lembretes, dias da semana, alongamentos avulsos, vídeos, histórico e instalação do PWA. |
+| `app.js` | Toda a lógica: horários, marcações, progresso, sequência, lembretes, dias da semana, alongamentos avulsos, água do dia, vídeos, histórico e instalação do PWA. |
 | `manifest.webmanifest` | Manifesto do PWA (nome, cores, ícone, tela de início, atalhos do app e widget do Windows 11). |
 | `sw.js` | Service worker: guarda o app para uso offline e renderiza/atualiza o widget do Windows 11. |
 | `widgets/alongamento-template.json` | Cartão Adaptive Card 1.5 do widget do Windows 11 (o que o widget mostra e o botão “Abrir app”). |
