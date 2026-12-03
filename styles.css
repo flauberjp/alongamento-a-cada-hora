@@ -192,6 +192,11 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .dot.done { background: var(--accent); border: 0; }
 .dot.skipped { background: var(--amber); border: 0; }
 .history-count { font-weight: 700; font-size: .875rem; }
+/* Água do dia na mesma linha do histórico: dia, pausas e água juntas.
+   Não quebra no meio (white-space) e, no celular, desce para a linha
+   de baixo do mesmo item, sem rolagem horizontal. */
+.history-water { font-weight: 600; font-size: .875rem; white-space: nowrap; flex-shrink: 0; }
+.history-water.goal { color: #1f8fd0; }
 
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .settings-title { font-weight: 600; margin: 0; }

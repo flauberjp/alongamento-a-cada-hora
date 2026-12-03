@@ -347,7 +347,11 @@ function render() {
   $("prevDayBtn").disabled = !(viewDateKey > fromKey);
   $("nextDayBtn").disabled = !(viewDateKey < todayKey);
   $("viewDateLabel").textContent = isToday ? "Hoje — " + prettyDate(viewDateKey) : prettyDate(viewDateKey);
-  $("viewDateSub").textContent = isToday ? "Pausas de hora em hora, das 9h às 17h" : "Pausas de hora em hora, das 9h às 17h";
+  // No detalhe do dia aberto, o subtítulo mostra também a água do dia
+  // (o mesmo total que o trilho da lateral direita mostra, em ml).
+  var viewWaterMl = getWaterCount(viewDateKey) * WATER_GLASS_ML;
+  $("viewDateSub").textContent = "Pausas de hora em hora, das 9h às 17h · 🥛 "
+    + viewWaterMl + " ml de água" + (viewWaterMl >= WATER_GOAL_ML ? " · meta batida 💧" : "");
   $("todayBtn").hidden = isToday;
   $("slotsTitle").textContent = isToday ? "Pausas de hoje" : "Pausas do dia";
 
@@ -446,13 +450,17 @@ function render() {
   });
   list.innerHTML = html;
 
-  // Histórico — últimos 7 dias
+  // Histórico — últimos 7 dias. Cada linha mostra, no mesmo espaço,
+  // o dia, as pausas de alongamento (e os avulsos) e a água do dia.
   var history = $("historyList");
   var hHtml = "";
   for (var i = 6; i >= 0; i--) {
     var key = addDays(todayKey, -i);
     var done = countDone(key);
     var adhocN = countAdhoc(key);
+    var waterGlasses = getWaterCount(key);
+    var waterMl = waterGlasses * WATER_GLASS_ML;
+    var waterGoal = waterMl >= WATER_GOAL_ML;
     var dayMarks = getMarksFor(key);
     var dots = "";
     SLOT_HOURS.forEach(function (hour) {
@@ -461,12 +469,15 @@ function render() {
       dots += '<span class="' + cls + '"></span>';
     });
     var countLabel = done + '/9' + (adhocN > 0 ? ' +' + adhocN + (adhocN === 1 ? ' avulso' : ' avulsos') : '');
+    var waterLabel = '🥛 ' + waterMl + ' ml' + (waterGoal ? ' · meta 💧' : '');
     hHtml += '<li><button type="button" class="history-row" data-day="' + key + '" aria-label="Ver o dia '
       + escapeHtml(shortDay(key)) + ': ' + done + ' de 9 pausas feitas'
-      + (adhocN > 0 ? ' e ' + adhocN + (adhocN === 1 ? ' alongamento avulso' : ' alongamentos avulsos') : '') + '">'
+      + (adhocN > 0 ? ' e ' + adhocN + (adhocN === 1 ? ' alongamento avulso' : ' alongamentos avulsos') : '')
+      + ' e ' + waterMl + ' ml de água' + (waterGoal ? ', meta de água batida' : '') + '">'
       + '<span class="history-day">' + escapeHtml(shortDay(key)) + '</span>'
       + '<span class="history-dots" aria-hidden="true">' + dots + '</span>'
-      + '<span class="history-count">' + escapeHtml(countLabel) + '</span></button></li>';
+      + '<span class="history-count">' + escapeHtml(countLabel) + '</span>'
+      + '<span class="history-water' + (waterGoal ? ' goal' : '') + '">' + escapeHtml(waterLabel) + '</span></button></li>';
   }
   history.innerHTML = hHtml;
 
