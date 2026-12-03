@@ -17,6 +17,8 @@
   --coral: #e0654a;
   --coral-soft: #fdeae5;
   --green-soft: #e0f2e4;
+  --water-soft: #e3f2fb;
+  --water-strong: #0b5ea8;
   --font-display: "Sora", system-ui, sans-serif;
 }
 
@@ -35,6 +37,8 @@
     --coral: #f0856c;
     --coral-soft: #3d211a;
     --green-soft: #1d3325;
+    --water-soft: #12394f;
+    --water-strong: #8ecdf5;
   }
 }
 
@@ -114,10 +118,24 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .hero { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; flex-wrap: wrap; }
 .ring-wrap { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
 .ring-wrap svg { width: 100%; height: 100%; display: block; }
-.ring-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-.ring-number { font-size: 2.25rem; font-weight: 800; line-height: 1; margin: 0; }
-.ring-total { font-size: 1.25rem; color: var(--dim); }
-.ring-caption { font-size: .75rem; color: var(--dim); margin: .25rem 0 0; }
+/* Centro do anel: o conteúdo fica DENTRO do círculo, sem tocar o
+   traço do anel. O traço tem 12px e o raio interno livre é ~50px
+   (diâmetro interno ~100px), por isso o centro tem acolchoamento
+   lateral (largura útil 88px) e fontes menores: o número grande é o
+   total de alongamentos do dia, e abaixo dele "pausas" e "feitas" em
+   duas linhas, mais a meta ("de 9") em letra pequena. */
+.ring-center {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: 0 1.375rem;
+}
+.ring-number { font-size: 2rem; font-weight: 800; line-height: 1; margin: 0; }
+/* Total com dois dígitos (10 ou mais, com avulsos): encolhe um pouco
+   para continuar cabendo dentro do círculo. */
+.ring-number.two-digits { font-size: 1.625rem; }
+.ring-caption { font-size: .7rem; line-height: 1.3; color: var(--dim); margin: .125rem 0 0; }
+.ring-goal { font-size: .625rem; font-weight: 600; color: var(--dim); margin: .125rem 0 0; }
+.hero-breakdown { font-size: .875rem; font-weight: 600; margin: .375rem 0 0; }
 .hero-text { min-width: 0; flex: 1 1 12rem; }
 .hero-title { font-size: 1.125rem; font-weight: 700; line-height: 1.3; margin: 0; }
 .muted { color: var(--dim); }
@@ -148,8 +166,14 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .slot-head { display: flex; align-items: flex-start; gap: .75rem; }
 .slot-hour { width: 3.5rem; flex-shrink: 0; }
 .slot-hour p { font-size: 1.125rem; font-weight: 800; line-height: 1; margin: 0; }
-.slot-tag { font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); margin: .25rem 0 0; }
-.slot-tag.future { color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0; }
+/* Etiqueta "agora" / "em breve" sob a hora: o seletor precisa ser
+   ".slot-hour .slot-tag" (e não só ".slot-tag"), porque ".slot-hour p"
+   tem especificidade maior e vencia — a etiqueta renderizava com
+   1,125rem, mais larga que a coluna, e transbordava por cima do título
+   e do status do horário. Com .6rem ela cabe dentro da coluna em
+   qualquer tela, sem cobrir nada. */
+.slot-hour .slot-tag { font-size: .6rem; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; color: var(--accent); margin: .25rem 0 0; white-space: nowrap; max-width: 100%; }
+.slot-hour .slot-tag.future { color: var(--dim); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .slot-info { min-width: 0; flex: 1; }
 .slot-info .slot-title { font-size: .9rem; font-weight: 600; margin: 0; }
 .slot-status { font-size: .9rem; margin: 0; }
@@ -194,9 +218,13 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .history-count { font-weight: 700; font-size: .875rem; }
 /* Água do dia na mesma linha do histórico: dia, pausas e água juntas.
    Não quebra no meio (white-space) e, no celular, desce para a linha
-   de baixo do mesmo item, sem rolagem horizontal. */
-.history-water { font-weight: 600; font-size: .875rem; white-space: nowrap; flex-shrink: 0; }
-.history-water.goal { color: #1f8fd0; }
+   de baixo do mesmo item, sem rolagem horizontal. A água aparece numa
+   pílula azul bem visível — negrito, fundo azul claro — para não
+   passar despercebida no meio dos pontinhos e da contagem; quando a
+   meta é batida, a pílula ganha um contorno. Está em TODAS as linhas,
+   inclusive "🥛 0 ml" em dias sem água. */
+.history-water { font-weight: 800; font-size: .875rem; white-space: nowrap; flex-shrink: 0; background: var(--water-soft); color: var(--water-strong); border-radius: 9999px; padding: .125rem .5rem; }
+.history-water.goal { color: var(--water-strong); box-shadow: inset 0 0 0 1px var(--water-strong); }
 
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .settings-title { font-weight: 600; margin: 0; }
@@ -341,13 +369,21 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   .card { padding: 1rem; border-radius: 1.25rem; }
   .hero { flex-direction: column; align-items: center; text-align: center; gap: .75rem; }
   .ring-wrap { width: 120px; height: 120px; }
-  .ring-number { font-size: 2rem; }
+  /* Anel menor no celular: número e legendas menores para caberem
+     dentro do círculo (diâmetro interno ~91px), sem tocar o traço. */
+  .ring-number { font-size: 1.75rem; }
+  .ring-number.two-digits { font-size: 1.5rem; }
+  .ring-caption { font-size: .65rem; }
+  .ring-goal { font-size: .6rem; }
   .hero-text { flex-basis: auto; }
   .topbar { gap: .5rem; }
   .date-sub { font-size: .8rem; }
   .slot-list li { padding: .875rem; border-radius: 1.25rem; }
-  .slot-hour { width: 3rem; }
-  .slot-hour p { font-size: 1rem; }
+  /* Coluna da hora um pouco mais larga no celular (3,25rem) e hora
+     levemente menor (.95rem), para "16:00" e a etiqueta "agora"
+     caberem dentro da coluna sem transbordar. */
+  .slot-hour { width: 3.25rem; }
+  .slot-hour p { font-size: .95rem; }
   .actions { justify-content: stretch; }
   .actions .btn { flex: 1 1 40%; }
   .banner-row { gap: .75rem; }

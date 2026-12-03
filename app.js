@@ -363,6 +363,17 @@ function render() {
   var viewMarks = getMarksFor(viewDateKey);
   var viewDone = countDone(viewDateKey);
   var doneToday = countDone(todayKey);
+  // Total de alongamentos do dia: pausas de hora em hora + avulsos.
+  // O anel (e a sequência) continua sendo só das 9 pausas da meta;
+  // só o número grande dentro do círculo soma os avulsos também.
+  var viewAdhoc = countAdhoc(viewDateKey);
+  var viewTotal = viewDone + viewAdhoc;
+  // Nomes diferentes de "adhocToday": mais abaixo, no mesmo render(),
+  // já existe um "adhocToday" que é a LISTA de avulsos do dia — como
+  // "var" tem escopo de função, reutilizar o nome aqui sobrescreveria
+  // a contagem antes do rodapé.
+  var adhocCountToday = countAdhoc(todayKey);
+  var totalCountToday = doneToday + adhocCountToday;
   var currentHour = now.getHours();
   // Em dia desativado não há horário atual: sem banner, sem vídeo automático, sem notificação.
   var currentSlot = (isToday && todayActive && SLOT_HOURS.indexOf(currentHour) !== -1) ? currentHour : null;
@@ -397,11 +408,22 @@ function render() {
     inactiveNote.textContent = "";
   }
 
-  // Anel de progresso
+  // Anel de progresso: o preenchimento é só das pausas de hora em
+  // hora (viewDone / 9, teto em 100%) — o anel mede o progresso rumo
+  // à meta de 9. Já o número grande dentro do círculo é o TOTAL de
+  // alongamentos do dia (pausas + avulsos) e pode passar de 9.
   var ringFill = RING_C * (viewDone / SLOT_HOURS.length);
   $("ringFill").setAttribute("stroke-dasharray", ringFill + " " + RING_C);
-  $("ringSvg").setAttribute("aria-label", viewDone + " de 9 pausas feitas");
-  $("doneCount").textContent = String(viewDone);
+  $("ringSvg").setAttribute("aria-label", viewTotal + (viewTotal === 1 ? " alongamento feito " : " alongamentos feitos ")
+    + (isToday ? "hoje" : "neste dia") + ": " + viewDone + " de 9 pausas da meta"
+    + (viewAdhoc > 0 ? " e " + viewAdhoc + (viewAdhoc === 1 ? " avulso" : " avulsos") : ""));
+  var doneCountEl = $("doneCount");
+  doneCountEl.textContent = String(viewTotal);
+  doneCountEl.parentElement.classList.toggle("two-digits", viewTotal >= 10);
+  $("heroBreakdown").textContent = viewDone + " de 9 pausas da meta"
+    + (viewAdhoc > 0
+      ? " · +" + viewAdhoc + (viewAdhoc === 1 ? " avulso" : " avulsos") + " = " + viewTotal + " alongamentos"
+      : "");
   $("heroTitle").textContent = viewDone === 9 ? "Dia completo! \u{1F389}"
     : viewDone >= 5 ? "Ritmo ótimo, continue!"
     : viewDone >= 1 ? "Bom começo!"
@@ -590,9 +612,12 @@ function render() {
   if (bottle) bottle.setAttribute("aria-label", "Garrafa de água: " + waterMl + " ml (" + waterGoalPctValue + "% da meta de " + WATER_GOAL_ML + " ml)");
 
   var footer = $("footerNote");
-  if (doneToday > 0 && isToday) {
+  if (totalCountToday > 0 && isToday) {
     footer.hidden = false;
-    footer.textContent = "Hoje você já fez " + doneToday + (doneToday === 1 ? " pausa" : " pausas") + " para alongar. Seu corpo agradece. 🌱";
+    footer.textContent = adhocCountToday > 0
+      ? "Hoje você já fez " + totalCountToday + (totalCountToday === 1 ? " alongamento" : " alongamentos")
+        + " (" + doneToday + (doneToday === 1 ? " pausa" : " pausas") + " + " + adhocCountToday + (adhocCountToday === 1 ? " avulso" : " avulsos") + "). Seu corpo agradece. 🌱"
+      : "Hoje você já fez " + doneToday + (doneToday === 1 ? " pausa" : " pausas") + " para alongar. Seu corpo agradece. 🌱";
   } else { footer.hidden = true; }
 }
 
