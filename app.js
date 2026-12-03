@@ -1,7 +1,9 @@
 "use strict";
 /* Alongamento a Cada Hora — versão standalone.
    Sem dependências, sem build, sem servidor: só HTML + CSS + JS.
-   Os dados ficam no localStorage deste navegador. */
+   Os dados ficam no localStorage deste navegador.
+   PWA: manifest + service worker (sw.js) só em http/https; em file://
+   o app funciona normal, sem service worker e sem instalação. */
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -17,48 +19,81 @@ var SUGGESTIONS = [
   { title: "Corpo todo para fechar o dia", detail: "Respire fundo, gire o tronco para os dois lados, sacuda braços e pernas e solte o peso do dia.", duration: "5 min", videoId: "awajs2TNZGY", videoTitle: "Rotina de alongamento completa e leve para iniciantes" }
 ];
 
+/* Dias da semana: índice 0 = Domingo … 6 = Sábado (como Date.getDay()).
+   Padrão: segunda a sexta ligados, sábado e domingo desligados. */
+var WEEKDAY_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+var DEFAULT_WEEKDAYS = [false, true, true, true, true, true, false];
+
 var MARKS_KEY = "alongamento-marks-v1";
 var SETTINGS_KEY = "alongamento-reminders-v1";
 var DISMISSED_KEY = "alongamento-video-dismissed-v1";
+var WEEKDAYS_KEY = "alongamento-weekdays-v1";
 var RING_C = 2 * Math.PI * 56;
 
 function pad(n) { return String(n).padStart(2, "0"); }
 function dateKeyOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
-function addDays(key, delta) {
+function dateParts(key) {
   var parts = key.split("-").map(Number);
-  var d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return new Date(parts[0], parts[1] - 1, parts[2]);
+}
+function addDays(key, delta) {
+  var d = dateParts(key);
   d.setDate(d.getDate() + delta);
   return dateKeyOf(d);
 }
+function weekdayOfKey(key) { return dateParts(key).getDay(); }
 function prettyDate(key) {
-  var parts = key.split("-").map(Number);
-  var d = new Date(parts[0], parts[1] - 1, parts[2]);
+  var d = dateParts(key);
   var s = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(d);
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-function shortDay(key) {
-  var parts = key.split("-").map(Number);
-  var d = new Date(parts[0], parts[1] - 1, parts[2]);
-  var wd = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(d);
-  return wd.replace(".", "") + " " + pad(parts[2]) + "/" + pad(parts[1]);
+function weekdayName(key) {
+  return WEEKDAY_NAMES[weekdayOfKey(key)];
 }
+function shortDay(key) {
+  var d = dateParts(key);
+  var wd = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(d);
+  return wd.replace(".", "") + " " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1);
+}
+
+/* Próximo lembrete: o próximo horário de pausa em um dia ATIVO.
+   Sexta depois das 17h pula o fim de semana e volta na segunda às 9h. */
 function nextReminder(from) {
-  var d = new Date(from);
-  d.setMinutes(0, 0, 0);
-  if (from.getMinutes() === 0 && from.getSeconds() < 5 && SLOT_HOURS.indexOf(from.getHours()) !== -1) return from;
-  d.setHours(d.getHours() + 1);
-  while (SLOT_HOURS.indexOf(d.getHours()) === -1) d.setHours(d.getHours() + 1);
-  return d;
+  for (var offset = 0; offset < 8; offset++) {
+    var day = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
+    if (!isWeekdayActive(day.getDay())) continue;
+    for (var i = 0; i < SLOT_HOURS.length; i++) {
+      var cand = new Date(day.getFullYear(), day.getMonth(), day.getDate(), SLOT_HOURS[i], 0, 0, 0);
+      var diff = cand.getTime() - from.getTime();
+      if (offset === 0 && diff <= 0 && diff > -5000) return cand; // acabou de chegar a hora
+      if (diff > 0) return cand;
+    }
+  }
+  // Não deve acontecer (sempre há um dia ativo na semana), mas volta
+  // para a próxima segunda às 9h em vez de travar.
+  var fallback = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 1, 9, 0, 0, 0);
+  while (!isWeekdayActive(fallback.getDay())) fallback.setDate(fallback.getDate() + 1);
+  return fallback;
 }
 function countdownText(target, now) {
+  // Só a distância no tempo ("em 30 min", "em 2 h 15 min", "agora").
+  // O dia (hoje / amanhã / segunda…) é acrescentado por nextReminderLabel.
   var diffMs = target.getTime() - now.getTime();
   if (diffMs <= 0) return "agora";
   var totalMin = Math.round(diffMs / 60000);
   if (totalMin < 60) return "em " + totalMin + " min";
   var h = Math.floor(totalMin / 60);
   var min = totalMin % 60;
-  if (h >= 24) return "amanhã às 9h";
   return min > 0 ? "em " + h + " h " + pad(min) + " min" : "em " + h + " h";
+}
+function nextReminderLabel(target, now) {
+  var dayDiff = Math.round((new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime()
+    - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
+  var when = countdownText(target, now);
+  if (dayDiff <= 0) return "Próximo lembrete às " + target.getHours() + "h (" + when + ")";
+  if (dayDiff === 1) return "Próximo lembrete amanhã às " + target.getHours() + "h (" + when + ")";
+  var wd = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(target);
+  return "Próximo lembrete " + wd + " às " + target.getHours() + "h (" + when + ")";
 }
 function escapeHtml(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -78,6 +113,24 @@ function loadDismissed() {
 function saveDismissed(list) {
   try { localStorage.setItem(DISMISSED_KEY, JSON.stringify(list)); } catch (e) { /* ignora */ }
 }
+function loadWeekdays() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(WEEKDAYS_KEY) || "null");
+    if (Array.isArray(raw) && raw.length === 7 && raw.every(function (v) { return typeof v === "boolean"; })) {
+      return raw.slice();
+    }
+  } catch (e) { /* usa o padrão */ }
+  return DEFAULT_WEEKDAYS.slice();
+}
+function saveWeekdays(list) {
+  try { localStorage.setItem(WEEKDAYS_KEY, JSON.stringify(list)); } catch (e) { /* ignora */ }
+}
+function isWeekdayActive(dayIndex) {
+  return !!state.weekdays[dayIndex];
+}
+function isActiveDayKey(key) {
+  return isWeekdayActive(weekdayOfKey(key));
+}
 
 var state = {
   now: new Date(),
@@ -88,6 +141,7 @@ var state = {
   })(),
   marks: loadMarks(),
   dismissed: loadDismissed(),
+  weekdays: loadWeekdays(),
   notified: {},
   notifPerm: (typeof Notification === "undefined" ? "unsupported" : Notification.permission)
 };
@@ -136,12 +190,19 @@ function videoHtml(suggestion, autoPlayLoop) {
   return html;
 }
 
+/* Sequência: dias ATIVOS seguidos com pelo menos uma pausa feita.
+   Dias desativados não contam nem quebram a sequência. Se hoje ainda
+   não tem pausa, a sequência pode vir do último dia ativo com pausa. */
 function computeStreak(todayKey) {
   var count = 0;
   var cursor = todayKey;
-  if (countDone(cursor) === 0) cursor = addDays(cursor, -1);
-  for (var i = 0; i < 14; i++) {
-    if (countDone(cursor) < 1) break;
+  for (var i = 0; i < 30; i++) {
+    if (!isActiveDayKey(cursor)) { cursor = addDays(cursor, -1); continue; }
+    if (countDone(cursor) < 1) {
+      if (count > 0) break; // sequência acabou no último dia ativo com pausa
+      cursor = addDays(cursor, -1); // hoje ainda sem pausa: olha para trás
+      continue;
+    }
     count++;
     cursor = addDays(cursor, -1);
   }
@@ -150,6 +211,7 @@ function computeStreak(todayKey) {
 
 function maybeNotify(currentSlot, suggestion) {
   if (!state.remindersEnabled || currentSlot === null || state.notifPerm !== "granted") return;
+  if (!isActiveDayKey(dateKeyOf(state.now))) return; // dia desativado: sem notificação
   var todayKey = dateKeyOf(state.now);
   var flag = "along-notificado-" + todayKey + "-" + currentSlot;
   if (state.notified[flag]) return;
@@ -168,11 +230,14 @@ function render() {
   var todayKey = dateKeyOf(now);
   var viewDateKey = state.viewKey || todayKey;
   var isToday = viewDateKey === todayKey;
+  var todayActive = isActiveDayKey(todayKey);
+  var viewActive = isActiveDayKey(viewDateKey);
   var viewMarks = getMarksFor(viewDateKey);
   var viewDone = countDone(viewDateKey);
   var doneToday = countDone(todayKey);
   var currentHour = now.getHours();
-  var currentSlot = (isToday && SLOT_HOURS.indexOf(currentHour) !== -1) ? currentHour : null;
+  // Em dia desativado não há horário atual: sem banner, sem vídeo automático, sem notificação.
+  var currentSlot = (isToday && todayActive && SLOT_HOURS.indexOf(currentHour) !== -1) ? currentHour : null;
   var currentSlotStatus = currentSlot !== null ? viewMarks[currentSlot] : undefined;
   var reminderDue = currentSlot !== null && currentSlotStatus === undefined;
   var next = nextReminder(now);
@@ -186,6 +251,19 @@ function render() {
   $("todayBtn").hidden = isToday;
   $("slotsTitle").textContent = isToday ? "Pausas de hoje" : "Pausas do dia";
 
+  // Aviso de dia sem pausas (o dia exibido está desativado)
+  var inactiveNote = $("inactiveNote");
+  if (!viewActive) {
+    var wdName = weekdayName(viewDateKey);
+    inactiveNote.hidden = false;
+    inactiveNote.textContent = isToday
+      ? "Hoje é " + wdName.toLowerCase() + " — sem pausas hoje. Ative este dia nas configurações se quiser alongar."
+      : wdName + " é um dia desativado — sem pausas. Você ainda pode ver e marcar as pausas manualmente.";
+  } else {
+    inactiveNote.hidden = true;
+    inactiveNote.textContent = "";
+  }
+
   // Anel de progresso
   var ringFill = RING_C * (viewDone / SLOT_HOURS.length);
   $("ringFill").setAttribute("stroke-dasharray", ringFill + " " + RING_C);
@@ -194,9 +272,10 @@ function render() {
   $("heroTitle").textContent = viewDone === 9 ? "Dia completo! \u{1F389}"
     : viewDone >= 5 ? "Ritmo ótimo, continue!"
     : viewDone >= 1 ? "Bom começo!"
+    : isToday && !todayActive ? "Sem pausas hoje"
     : isToday ? "Bora começar o dia?" : "Nenhuma pausa marcada";
   $("heroSub").textContent = isToday
-    ? "Próximo lembrete às " + next.getHours() + "h (" + countdownText(next, now) + ")"
+    ? nextReminderLabel(next, now)
     : "Pausas de hora em hora, das 9h às 17h";
   var streak = computeStreak(todayKey);
   var streakEl = $("streakBadge");
@@ -205,14 +284,14 @@ function render() {
     streakEl.textContent = "\u{1F525} " + streak + (streak === 1 ? " dia seguido" : " dias seguidos") + " alongando";
   } else { streakEl.hidden = true; }
 
-  // Vídeo automático do horário atual
+  // Vídeo automático do horário atual (só em dia ativo)
   var autoVideoKey = currentSlot !== null ? todayKey + "-" + currentSlot : null;
   var autoVideoHour = (reminderDue && autoVideoKey && state.dismissed.indexOf(autoVideoKey) === -1) ? currentSlot : null;
   var shownVideoHour = state.openVideoHour !== null ? state.openVideoHour : autoVideoHour;
 
-  // Banner de lembrete
+  // Banner de lembrete (só em dia ativo)
   var banner = $("reminderBanner");
-  var bannerShowsVideo = isToday && reminderDue && state.remindersEnabled && currentSlot !== null;
+  var bannerShowsVideo = isToday && todayActive && reminderDue && state.remindersEnabled && currentSlot !== null;
   if (bannerShowsVideo) {
     var sug = SUGGESTIONS[currentSlot - 9];
     banner.hidden = false;
@@ -225,13 +304,13 @@ function render() {
     $("bannerVideo").innerHTML = "";
   }
 
-  // Lista de horários
+  // Lista de horários (marcar manualmente funciona mesmo em dia desativado)
   var list = $("slotList");
   var html = "";
   SLOT_HOURS.forEach(function (hour) {
     var status = viewMarks[String(hour)];
     var suggestion = SUGGESTIONS[hour - 9];
-    var isCurrent = isToday && hour === currentHour;
+    var isCurrent = isToday && todayActive && hour === currentHour;
     var isFuture = isToday && hour > currentHour;
     var videoShown = shownVideoHour === hour;
     var bannerHasVideo = bannerShowsVideo && hour === currentSlot;
@@ -307,6 +386,20 @@ function render() {
     notifBtn.hidden = true;
   }
 
+  // Dias da semana
+  var weekdayList = $("weekdayList");
+  var wHtml = "";
+  // Ordem de exibição: segunda a domingo.
+  [1, 2, 3, 4, 5, 6, 0].forEach(function (dayIndex) {
+    var active = state.weekdays[dayIndex];
+    wHtml += '<li class="weekday-row"><div><p class="weekday-name">' + WEEKDAY_NAMES[dayIndex] + '</p>'
+      + '<p class="muted small">' + (active ? "Lembretes ligados" : "Sem lembretes") + '</p></div>'
+      + '<button type="button" class="switch" role="switch" aria-checked="' + active + '"'
+      + ' aria-label="Lembretes de ' + WEEKDAY_NAMES[dayIndex].toLowerCase() + '" data-day="' + dayIndex + '">'
+      + '<span class="switch-knob"></span></button></li>';
+  });
+  weekdayList.innerHTML = wHtml;
+
   var footer = $("footerNote");
   if (doneToday > 0 && isToday) {
     footer.hidden = false;
@@ -374,6 +467,19 @@ $("reminderToggle").addEventListener("click", function () {
   try { localStorage.setItem(SETTINGS_KEY, state.remindersEnabled ? "1" : "0"); } catch (e) { /* ignora */ }
   render();
 });
+$("weekdayList").addEventListener("click", function (e) {
+  var btn = e.target.closest("button[data-day]");
+  if (!btn) return;
+  var dayIndex = Number(btn.getAttribute("data-day"));
+  state.weekdays[dayIndex] = !state.weekdays[dayIndex];
+  saveWeekdays(state.weekdays);
+  render();
+});
+$("resetWeekdaysBtn").addEventListener("click", function () {
+  state.weekdays = DEFAULT_WEEKDAYS.slice();
+  saveWeekdays(state.weekdays);
+  render();
+});
 $("notifBtn").addEventListener("click", function () {
   if (typeof Notification === "undefined") return;
   Notification.requestPermission().then(function (perm) {
@@ -382,5 +488,60 @@ $("notifBtn").addEventListener("click", function () {
   });
 });
 
+/* PWA: instalação + service worker (só em http/https). */
+var deferredInstallPrompt = null;
+var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
+  || (typeof navigator.standalone === "boolean" && navigator.standalone);
+var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+function updateInstallBox() {
+  var box = $("installBox");
+  if (!box) return;
+  if (isStandalone) { box.hidden = true; return; }
+  if (isIOS) {
+    box.hidden = false;
+    $("installBtn").hidden = true;
+    $("iosInstallHint").hidden = false;
+    $("installText").hidden = true;
+    return;
+  }
+  if (deferredInstallPrompt) {
+    box.hidden = false;
+    $("installBtn").hidden = false;
+    $("iosInstallHint").hidden = true;
+    $("installText").hidden = false;
+  } else {
+    box.hidden = true;
+  }
+}
+window.addEventListener("beforeinstallprompt", function (e) {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallBox();
+});
+$("installBtn").addEventListener("click", function () {
+  if (!deferredInstallPrompt) return;
+  var promptEvent = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  promptEvent.prompt();
+  if (promptEvent.userChoice) {
+    promptEvent.userChoice.then(function () { updateInstallBox(); }).catch(function () { updateInstallBox(); });
+  } else {
+    updateInstallBox();
+  }
+});
+window.addEventListener("appinstalled", function () {
+  deferredInstallPrompt = null;
+  isStandalone = true;
+  updateInstallBox();
+});
+
+if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sem service worker: o app continua funcionando */ });
+  });
+}
+
+updateInstallBox();
 setInterval(function () { state.now = new Date(); render(); }, 20000);
 render();

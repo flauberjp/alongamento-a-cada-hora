@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Alongamento a Cada Hora">
+  <rect width="512" height="512" rx="112" fill="#1d7a4f"/>
+  <g fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="256" cy="118" r="38" fill="#ffffff" stroke="none"/>
+    <path d="M168 196 L256 268 L344 196"/>
+    <path d="M256 268 L256 368"/>
+    <path d="M256 368 L188 462"/>
+    <path d="M256 368 L324 462"/>
+  </g>
+</svg>

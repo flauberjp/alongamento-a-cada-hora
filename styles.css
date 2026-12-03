@@ -39,6 +39,7 @@
 }
 
 * { box-sizing: border-box; }
+html, body { overflow-x: hidden; }
 body {
   margin: 0;
   min-height: 100vh;
@@ -47,27 +48,38 @@ body {
   font-family: var(--font-display);
   font-size: 16px;
   line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
 }
-button { font-family: inherit; min-height: 2rem; cursor: pointer; }
+img, svg, iframe, video { max-width: 100%; }
+button { font-family: inherit; min-height: 2.75rem; cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
 
 .container { max-width: 42rem; margin: 0 auto; padding: 0 1rem 2.5rem; }
-.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-top: 1rem; }
+.topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding-top: 1rem; flex-wrap: wrap; }
 h1 { font-size: 1.5rem; line-height: 1.2; margin: 0; }
 .subtitle { color: var(--dim); margin: .25rem 0 0; font-size: .9rem; }
 h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 
+.install-box { margin-top: 1rem; background: var(--green-soft); }
+.install-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.install-row p { margin: 0; }
+
 .day-nav { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: 1rem; }
 .nav-btn {
   display: grid; place-items: center;
-  width: 2.5rem; height: 2.5rem; border: 0; border-radius: 9999px;
+  width: 2.75rem; height: 2.75rem; min-height: 2.75rem; border: 0; border-radius: 9999px;
   background: var(--surface); color: var(--accent-strong);
   font-size: 1.25rem; font-weight: 700; box-shadow: 0 1px 2px rgb(0 0 0 / .08);
 }
 .nav-btn:disabled { opacity: .35; }
-.day-title { text-align: center; }
+.day-title { text-align: center; min-width: 0; flex: 1; }
 .date-label { font-weight: 700; margin: 0; text-transform: capitalize; }
 .date-sub { color: var(--dim); font-size: .85rem; margin: .25rem 0 0; }
+
+.inactive-note {
+  margin-top: 1rem; padding: .75rem 1rem; border-radius: 1rem;
+  background: var(--amber-soft); color: var(--text); font-size: .9rem; font-weight: 500;
+}
 
 .card {
   background: var(--surface);
@@ -75,12 +87,14 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   padding: 1.25rem;
   box-shadow: 0 1px 2px rgb(0 0 0 / .06);
 }
-.hero { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; }
+.hero { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; flex-wrap: wrap; }
 .ring-wrap { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+.ring-wrap svg { width: 100%; height: 100%; display: block; }
 .ring-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
 .ring-number { font-size: 2.25rem; font-weight: 800; line-height: 1; margin: 0; }
 .ring-total { font-size: 1.25rem; color: var(--dim); }
 .ring-caption { font-size: .75rem; color: var(--dim); margin: .25rem 0 0; }
+.hero-text { min-width: 0; flex: 1 1 12rem; }
 .hero-title { font-size: 1.125rem; font-weight: 700; line-height: 1.3; margin: 0; }
 .muted { color: var(--dim); }
 .small { font-size: .85rem; }
@@ -104,6 +118,7 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .slot-list { list-style: none; margin: .75rem 0 0; padding: 0; display: grid; gap: .5rem; }
 .slot-list li {
   background: var(--surface); border-radius: 1.5rem; padding: 1rem; box-shadow: 0 1px 2px rgb(0 0 0 / .06);
+  min-width: 0;
 }
 .slot-list li.current { outline: 2px solid var(--accent); }
 .slot-head { display: flex; align-items: flex-start; gap: .75rem; }
@@ -116,13 +131,13 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .slot-status { font-size: .9rem; margin: 0; }
 .slot-status.done { color: var(--accent-strong); font-weight: 600; }
 .slot-status.skipped { color: var(--amber); font-weight: 600; }
-.slot-detail { font-size: .85rem; color: var(--dim); margin: .25rem 0 0; }
+.slot-detail { font-size: .85rem; color: var(--dim); margin: .25rem 0 0; overflow-wrap: break-word; }
 .slot-duration { font-size: .8rem; color: var(--dim); margin: .25rem 0 0; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .75rem; }
 
 .btn {
-  border: 0; border-radius: 9999px; padding: .5rem 1rem;
-  font-size: .875rem; font-weight: 700;
+  border: 0; border-radius: 9999px; padding: .625rem 1rem;
+  font-size: .875rem; font-weight: 700; min-height: 2.75rem;
 }
 .btn-primary { background: var(--accent); color: #fff; }
 .btn-light { background: var(--surface); color: var(--text); }
@@ -130,14 +145,14 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .btn-soft { background: var(--surface-alt); color: var(--text); }
 .btn-amber { background: var(--amber-soft); color: var(--text); }
 
-.video { margin-top: .75rem; }
+.video { margin-top: .75rem; min-width: 0; }
 .video-frame {
-  position: relative; aspect-ratio: 16 / 9; width: 100%;
+  position: relative; aspect-ratio: 16 / 9; width: 100%; max-width: 100%;
   overflow: hidden; border-radius: 1rem; background: var(--surface-alt);
 }
 .video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .video-note { font-size: .75rem; color: var(--dim); margin: .5rem 0 0; }
-.video-link { display: inline-block; margin-top: .5rem; font-size: .875rem; font-weight: 600; color: var(--accent); }
+.video-link { display: inline-block; margin-top: .5rem; font-size: .875rem; font-weight: 600; color: var(--accent); overflow-wrap: break-word; }
 
 .history-list { list-style: none; margin: 0; padding: 0; }
 .history-list li { border-bottom: 1px solid var(--border); }
@@ -145,20 +160,21 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .history-row {
   display: flex; align-items: center; gap: .75rem; width: 100%;
   padding: .75rem 0; border: 0; background: none; color: var(--text); text-align: left;
+  flex-wrap: wrap;
 }
 .history-day { width: 5rem; flex-shrink: 0; font-size: .875rem; font-weight: 600; text-transform: capitalize; }
-.history-dots { display: flex; flex: 1; flex-wrap: wrap; gap: .375rem; }
+.history-dots { display: flex; flex: 1; flex-wrap: wrap; gap: .375rem; min-width: 6rem; }
 .dot { width: .875rem; height: .875rem; border-radius: 9999px; border: 2px solid var(--border); }
 .dot.done { background: var(--accent); border: 0; }
 .dot.skipped { background: var(--amber); border: 0; }
 .history-count { font-weight: 700; font-size: .875rem; }
 
-.settings-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
 .settings-title { font-weight: 600; margin: 0; }
 .settings-row p { margin: 0; }
 .settings-notif { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
 .switch {
-  position: relative; width: 4rem; height: 2.25rem; flex-shrink: 0;
+  position: relative; width: 4rem; height: 2.25rem; min-height: 2.25rem; flex-shrink: 0;
   border: 0; border-radius: 9999px; background: var(--border); transition: background .2s;
 }
 .switch[aria-checked="true"] { background: var(--accent); }
@@ -168,6 +184,15 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   transition: left .2s;
 }
 .switch[aria-checked="true"] .switch-knob { left: 2rem; }
+
+.weekday-list { list-style: none; margin: 1rem 0 0; padding: 0; }
+.weekday-row {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: .625rem 0; border-bottom: 1px solid var(--border);
+}
+.weekday-row:last-child { border-bottom: 0; }
+.weekday-row p { margin: 0; }
+.weekday-name { font-weight: 600; }
 
 .error {
   margin-top: 1rem; padding: .75rem 1rem; border-radius: 1rem;
@@ -185,4 +210,37 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .reminder-pulse::before { animation: none; }
+}
+
+/* Telas médias (tablet): o container já limita a largura; só garante
+   que o anel e o texto não espremam um ao outro. */
+@media (max-width: 768px) {
+  .hero { gap: 1rem; }
+  .slot-head { gap: .625rem; }
+}
+
+/* Telas pequenas (celular, a partir de 320px): empilha o anel,
+   aperta os espaçamentos e deixa os botões com alvo de toque grande. */
+@media (max-width: 480px) {
+  body { font-size: 15px; }
+  .container { padding: 0 .75rem 2rem; }
+  h1 { font-size: 1.25rem; }
+  h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+  .card { padding: 1rem; border-radius: 1.25rem; }
+  .hero { flex-direction: column; align-items: center; text-align: center; gap: .75rem; }
+  .ring-wrap { width: 120px; height: 120px; }
+  .ring-number { font-size: 2rem; }
+  .hero-text { flex-basis: auto; }
+  .topbar { gap: .5rem; }
+  .date-sub { font-size: .8rem; }
+  .slot-list li { padding: .875rem; border-radius: 1.25rem; }
+  .slot-hour { width: 3rem; }
+  .slot-hour p { font-size: 1rem; }
+  .actions { justify-content: stretch; }
+  .actions .btn { flex: 1 1 40%; }
+  .banner-row { gap: .75rem; }
+  .reminder-pulse { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+  .history-day { width: 4.25rem; }
+  .install-row { flex-direction: column; align-items: stretch; }
+  .install-row .btn { width: 100%; }
 }
