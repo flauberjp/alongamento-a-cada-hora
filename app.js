@@ -171,18 +171,23 @@ function saveWater(map) {
   try { localStorage.setItem(WATER_KEY, JSON.stringify(map)); } catch (e) { showError("Não consegui salvar os copos d'água neste navegador."); }
 }
 function getWaterCount(dateKey) { return state.water[dateKey] || 0; }
-/* Garrafa: a altura cheia é 4 litros (4000 ml). A porcentagem de
-   enchimento é ml / 4000 — 3000 ml (meta) = 75% exatos, cada copo de
-   150 ml = 3,75% da garrafa. Acima de 4000 ml a garrafa fica cheia
-   (100%) e o texto continua contando o extra. */
+/* Garrafa: a altura cheia é 4 litros (4000 ml). A ALTURA do
+   enchimento é ml / 4000 — 3000 ml (meta) = 75% da altura da
+   garrafa, cada copo de 150 ml = 3,75% da garrafa. Acima de 4000 ml
+   a garrafa fica cheia (100% de altura) e o texto continua contando
+   o extra. Já a PORCENTAGEM mostrada dentro da garrafa é % DA META
+   (ml / 3000): os 75% de altura da garrafa são 100% da meta —
+   3000 ml = 100%, 3150 ml = 105%, 4000 ml = 133%. Acima da meta a
+   porcentagem continua subindo, para registrar que ele continua
+   bebendo. */
 function waterFillPct(ml) { return Math.min(100, ml / WATER_FULL_ML * 100); }
-function fmtPct(pct) {
-  var rounded = Math.round(pct * 100) / 100;
-  return (rounded % 1 === 0 ? String(rounded) : String(rounded)) + "%";
-}
+function waterGoalPct(ml) { return Math.round(ml / WATER_GOAL_ML * 100); }
 /* A cor da água fica mais intensa (azul mais profundo) quanto mais
    copos: interpola de um azul bem claro (0 ml) a um azul profundo
-   (4000 ml). Devolve um gradiente CSS com dois tons próximos. */
+   (4000 ml). Devolve um gradiente CSS com dois tons próximos. Este
+   é o azul da zona ABAIXO da linha dos 3 L; a zona extra, acima da
+   linha, usa um azul ainda mais intenso (ver .bottle-fill-extra),
+   para mostrar que a meta foi atingida e ele bebeu bem além dela. */
 function waterFillGradient(ml) {
   var t = Math.max(0, Math.min(1, ml / WATER_FULL_ML));
   function mix(a, b) {
@@ -544,12 +549,16 @@ function render() {
   // Água do dia exibido, no trilho fixo da lateral direita (o botão
   // "+ 🥛" soma sempre no dia de hoje, mesmo quando se está vendo um
   // dia passado — aí o total é só consulta). Escala da garrafa: cheia
-  // = 4000 ml, meta de 3000 ml = 75% da altura (linha "3 L"); o
-  // quarto de cima é água extra — quanto mais água, melhor. O azul
-  // da água fica mais profundo conforme o total do dia aumenta.
+  // = 4000 ml; a ALTURA do enchimento é ml / 4000 (meta de 3000 ml =
+  // 75% da altura, linha "3 L"); a PORCENTAGEM mostrada é % DA META
+  // (ml / 3000): 75% de altura da garrafa = 100% da meta, e acima
+  // dela a % continua subindo (105%, 133%...). O quarto de cima é
+  // água extra, num azul mais intenso — quanto mais água, melhor.
+  // O azul da água fica mais profundo conforme o total do dia aumenta.
   var waterCount = getWaterCount(viewDateKey);
   var waterMl = waterCount * WATER_GLASS_ML;
   var waterFillPctValue = waterFillPct(waterMl);
+  var waterGoalPctValue = waterGoalPct(waterMl);
   var waterGoalReached = waterMl >= WATER_GOAL_ML;
   var waterExtraMl = waterMl > WATER_GOAL_ML ? waterMl - WATER_GOAL_ML : 0;
   var waterFill = $("waterFill");
@@ -557,8 +566,14 @@ function render() {
     waterFill.style.height = waterFillPctValue + "%";
     waterFill.style.background = waterFillGradient(waterMl);
   }
+  var waterExtraFill = $("waterExtraFill");
+  if (waterExtraFill) {
+    // Zona extra: só aparece acima da linha dos 3 L (75% de altura);
+    // a altura dela é o quanto o enchimento passou dos 75%.
+    waterExtraFill.style.height = Math.max(0, waterFillPctValue - 75) + "%";
+  }
   var waterPctEl = $("waterPct");
-  if (waterPctEl) waterPctEl.textContent = fmtPct(waterFillPctValue);
+  if (waterPctEl) waterPctEl.textContent = waterGoalPctValue + "%";
   $("waterTotal").textContent = waterMl + " ml";
   $("waterGlasses").textContent = waterCount + "/20 copos";
   var waterLeft = WATER_GOAL_GLASSES - waterCount;
@@ -572,7 +587,7 @@ function render() {
   var waterRail = $("waterRail");
   if (waterRail) waterRail.classList.toggle("goal", waterGoalReached);
   var bottle = $("waterBottle");
-  if (bottle) bottle.setAttribute("aria-label", "Garrafa de água: " + waterMl + " ml (" + fmtPct(waterFillPctValue) + " da garrafa, meta " + WATER_GOAL_ML + " ml)");
+  if (bottle) bottle.setAttribute("aria-label", "Garrafa de água: " + waterMl + " ml (" + waterGoalPctValue + "% da meta de " + WATER_GOAL_ML + " ml)");
 
   var footer = $("footerNote");
   if (doneToday > 0 && isToday) {

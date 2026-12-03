@@ -233,13 +233,21 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
 .bottle-neck { width: 24px; height: 10px; margin: 0 auto; border: 3px solid #1f8fd0; border-top: 0; border-bottom: 0; background: var(--surface-alt); }
 .bottle-body { position: relative; height: clamp(180px, 42vh, 340px); border: 3px solid #1f8fd0; border-radius: 4px 4px 16px 16px; overflow: hidden; background: var(--surface-alt); }
 .bottle-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: linear-gradient(#9fd3f5, #7cc6f5); transition: height .3s ease; z-index: 1; }
+/* Zona extra: o trecho do enchimento acima da linha dos 3 L (75% de
+   altura) usa um azul bem mais intenso — azul-marinho profundo, visivelmente
+   mais escuro que o azul logo abaixo da linha — para mostrar que a meta
+   foi atingida e ele bebeu bem além do necessário. A altura dela é
+   controlada pelo JS (0% até a meta, depois o quanto passou dos 75%).
+   Nunca ultrapassa a altura da garrafa. */
+.bottle-fill-extra { position: absolute; left: 0; right: 0; bottom: 75%; height: 0%; background: linear-gradient(#0b5ea8, #063a6e); transition: height .3s ease; z-index: 2; }
 /* Linha da meta: uma linha brilhante atravessando a garrafa na altura
    da meta de 3 litros — que é 75% da garrafa (cheia = 4 litros).
    Fica visível mesmo com a garrafa vazia (acima do nível da água) e
    também quando a água já passou dela. A etiqueta "3 L" fica sobre a
-   linha, do lado direito, para indicar que ali é a meta. */
+   linha, centralizada na largura da garrafa — centralizada em relação
+   à tampa, que também é centrada — para indicar que ali é a meta. */
 .bottle-goal-line { position: absolute; left: 0; right: 0; bottom: 75%; height: 3px; background: #ffd23f; box-shadow: 0 0 6px rgba(255, 210, 63, .9), 0 0 2px #fff; z-index: 3; }
-.bottle-goal-label { position: absolute; right: 1px; bottom: 4px; font-size: .6rem; font-weight: 800; line-height: 1.4; background: #ffd23f; color: #16241b; border-radius: 9999px; padding: 0 3px; white-space: nowrap; z-index: 4; }
+.bottle-goal-label { position: absolute; left: 50%; transform: translateX(-50%); bottom: 4px; font-size: .6rem; font-weight: 800; line-height: 1.4; background: #ffd23f; color: #16241b; border-radius: 9999px; padding: 0 3px; white-space: nowrap; z-index: 4; }
 .bottle-pct { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: .8rem; text-shadow: 0 0 4px var(--surface), 0 1px 2px var(--surface); z-index: 2; }
 .water-total { font-size: .8rem; font-weight: 800; margin: 0; overflow-wrap: anywhere; }
 .water-glasses { font-size: .7rem; color: var(--dim); margin: 0; }
