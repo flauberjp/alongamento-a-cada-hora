@@ -28,6 +28,10 @@ var MARKS_KEY = "alongamento-marks-v1";
 var SETTINGS_KEY = "alongamento-reminders-v1";
 var DISMISSED_KEY = "alongamento-video-dismissed-v1";
 var WEEKDAYS_KEY = "alongamento-weekdays-v1";
+var ADHOC_KEY = "alongamento-avulsos-v1";
+/* Partes do corpo para alongamento avulso. "Geral" é o padrão quando
+   não se quer especificar; as demais podem ser combinadas. */
+var ADHOC_PARTS = ["Pescoço e ombros", "Coluna e costas", "Punhos e mãos", "Quadril e pernas", "Peito e postura", "Laterais do tronco", "Pernas e panturrilhas", "Corpo todo"];
 var RING_C = 2 * Math.PI * 56;
 
 function pad(n) { return String(n).padStart(2, "0"); }
@@ -125,11 +129,56 @@ function loadWeekdays() {
 function saveWeekdays(list) {
   try { localStorage.setItem(WEEKDAYS_KEY, JSON.stringify(list)); } catch (e) { /* ignora */ }
 }
+function loadAdhoc() {
+  try {
+    var raw = JSON.parse(localStorage.getItem(ADHOC_KEY) || "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function (e) {
+      return e && typeof e.id !== "undefined" && typeof e.dateKey === "string"
+        && typeof e.time === "string" && Array.isArray(e.parts) && e.parts.length > 0;
+    });
+  } catch (e) { return []; }
+}
+function saveAdhoc(list) {
+  try { localStorage.setItem(ADHOC_KEY, JSON.stringify(list)); } catch (e) { showError("Não consegui salvar o alongamento neste navegador."); }
+}
+function getAdhocFor(dateKey) {
+  return state.adhoc.filter(function (e) { return e.dateKey === dateKey; });
+}
+function countAdhoc(dateKey) { return getAdhocFor(dateKey).length; }
 function isWeekdayActive(dayIndex) {
   return !!state.weekdays[dayIndex];
 }
 function isActiveDayKey(key) {
   return isWeekdayActive(weekdayOfKey(key));
+}
+
+/* Widget do Windows 11: o service worker não lê o localStorage da
+   página, então a página grava um instantâneo do progresso no Cache
+   Storage, na mesma URL do arquivo de dados do widget
+   (./widgets/alongamento-data.json). O service worker lê esse
+   instantâneo ao renderizar o widget. Só em http/https; em file://
+   não há Cache Storage de origem — ignora silenciosamente. */
+function syncWidgetSnapshot() {
+  try {
+    if (location.protocol !== "http:" && location.protocol !== "https:") return;
+    if (!("caches" in window)) return;
+    var todayKey = dateKeyOf(state.now);
+    var snapshot = {
+      dateKey: todayKey,
+      dayActive: isActiveDayKey(todayKey),
+      done: countDone(todayKey),
+      total: SLOT_HOURS.length,
+      remindersEnabled: state.remindersEnabled,
+      weekdays: state.weekdays.slice(),
+      updatedAt: new Date().toISOString()
+    };
+    caches.open("alongamento-widget-v1").then(function (cache) {
+      return cache.put("./widgets/alongamento-data.json", new Response(JSON.stringify(snapshot), {
+        headers: { "Content-Type": "application/json" }
+      }));
+    }).catch(function () { /* sem cache: o widget usa o arquivo estático */ });
+  } catch (e) { /* ignora: o app continua funcionando sem o widget */ }
 }
 
 var state = {
@@ -142,6 +191,7 @@ var state = {
   marks: loadMarks(),
   dismissed: loadDismissed(),
   weekdays: loadWeekdays(),
+  adhoc: loadAdhoc(),
   notified: {},
   notifPerm: (typeof Notification === "undefined" ? "unsupported" : Notification.permission)
 };
@@ -166,6 +216,7 @@ function setMark(dateKey, hour, status) {
   if (Object.keys(day).length === 0) { delete state.marks[dateKey]; }
   else { state.marks[dateKey] = day; }
   saveMarks(state.marks);
+  syncWidgetSnapshot();
   render();
 }
 
@@ -225,7 +276,32 @@ function maybeNotify(currentSlot, suggestion) {
   } catch (e) { /* notificações indisponíveis */ }
 }
 
+/* Dias da semana: função própria, chamada logo no início do render()
+   e também sozinha na inicialização. Assim, mesmo que algo depois dê
+   erro, a lista de dias sempre aparece — e o HTML já traz as 7 linhas
+   como reserva estática, caso o JavaScript nem chegue a rodar. */
+function renderWeekdays() {
+  try {
+    var list = $("weekdayList");
+    if (!list) return;
+    var weekdays = (Array.isArray(state.weekdays) && state.weekdays.length === 7)
+      ? state.weekdays : DEFAULT_WEEKDAYS.slice();
+    var wHtml = "";
+    // Ordem de exibição: segunda a domingo.
+    [1, 2, 3, 4, 5, 6, 0].forEach(function (dayIndex) {
+      var active = !!weekdays[dayIndex];
+      wHtml += '<li class="weekday-row"><div><p class="weekday-name">' + WEEKDAY_NAMES[dayIndex] + '</p>'
+        + '<p class="muted small">' + (active ? "Lembretes ligados" : "Sem lembretes") + '</p></div>'
+        + '<button type="button" class="switch" role="switch" aria-checked="' + active + '"'
+        + ' aria-label="Lembretes de ' + WEEKDAY_NAMES[dayIndex].toLowerCase() + '" data-day="' + dayIndex + '">'
+        + '<span class="switch-knob"></span></button></li>';
+    });
+    list.innerHTML = wHtml;
+  } catch (e) { /* a lista estática do HTML continua visível */ }
+}
+
 function render() {
+  renderWeekdays();
   var now = state.now;
   var todayKey = dateKeyOf(now);
   var viewDateKey = state.viewKey || todayKey;
@@ -352,6 +428,7 @@ function render() {
   for (var i = 6; i >= 0; i--) {
     var key = addDays(todayKey, -i);
     var done = countDone(key);
+    var adhocN = countAdhoc(key);
     var dayMarks = getMarksFor(key);
     var dots = "";
     SLOT_HOURS.forEach(function (hour) {
@@ -359,11 +436,13 @@ function render() {
       var cls = s === "done" ? "dot done" : s === "skipped" ? "dot skipped" : "dot";
       dots += '<span class="' + cls + '"></span>';
     });
+    var countLabel = done + '/9' + (adhocN > 0 ? ' +' + adhocN + (adhocN === 1 ? ' avulso' : ' avulsos') : '');
     hHtml += '<li><button type="button" class="history-row" data-day="' + key + '" aria-label="Ver o dia '
-      + escapeHtml(shortDay(key)) + ': ' + done + ' de 9 pausas feitas">'
+      + escapeHtml(shortDay(key)) + ': ' + done + ' de 9 pausas feitas'
+      + (adhocN > 0 ? ' e ' + adhocN + (adhocN === 1 ? ' alongamento avulso' : ' alongamentos avulsos') : '') + '">'
       + '<span class="history-day">' + escapeHtml(shortDay(key)) + '</span>'
       + '<span class="history-dots" aria-hidden="true">' + dots + '</span>'
-      + '<span class="history-count">' + done + '/9</span></button></li>';
+      + '<span class="history-count">' + escapeHtml(countLabel) + '</span></button></li>';
   }
   history.innerHTML = hHtml;
 
@@ -386,19 +465,22 @@ function render() {
     notifBtn.hidden = true;
   }
 
-  // Dias da semana
-  var weekdayList = $("weekdayList");
-  var wHtml = "";
-  // Ordem de exibição: segunda a domingo.
-  [1, 2, 3, 4, 5, 6, 0].forEach(function (dayIndex) {
-    var active = state.weekdays[dayIndex];
-    wHtml += '<li class="weekday-row"><div><p class="weekday-name">' + WEEKDAY_NAMES[dayIndex] + '</p>'
-      + '<p class="muted small">' + (active ? "Lembretes ligados" : "Sem lembretes") + '</p></div>'
-      + '<button type="button" class="switch" role="switch" aria-checked="' + active + '"'
-      + ' aria-label="Lembretes de ' + WEEKDAY_NAMES[dayIndex].toLowerCase() + '" data-day="' + dayIndex + '">'
-      + '<span class="switch-knob"></span></button></li>';
+  // Dias da semana — já renderizados no início de render() por
+  // renderWeekdays(), para nada depois poder impedi-los de aparecer.
+
+  // Alongamentos avulsos do dia exibido (não contam no anel 9/9).
+  var adhocList = $("adhocList");
+  var adhocToday = getAdhocFor(viewDateKey);
+  var aHtml = "";
+  adhocToday.forEach(function (entry) {
+    aHtml += '<li class="adhoc-item"><span class="adhoc-time">' + escapeHtml(entry.time) + '</span>'
+      + '<span class="adhoc-parts-text">' + escapeHtml(entry.parts.join(", ")) + '</span>'
+      + '<button type="button" class="btn btn-soft" data-adhoc-id="' + escapeHtml(String(entry.id)) + '">Desfazer</button></li>';
   });
-  weekdayList.innerHTML = wHtml;
+  if (adhocToday.length === 0) {
+    aHtml = '<li class="adhoc-empty">Nenhum alongamento avulso neste dia.</li>';
+  }
+  adhocList.innerHTML = aHtml;
 
   var footer = $("footerNote");
   if (doneToday > 0 && isToday) {
@@ -465,6 +547,7 @@ $("historyList").addEventListener("click", function (e) {
 $("reminderToggle").addEventListener("click", function () {
   state.remindersEnabled = !state.remindersEnabled;
   try { localStorage.setItem(SETTINGS_KEY, state.remindersEnabled ? "1" : "0"); } catch (e) { /* ignora */ }
+  syncWidgetSnapshot();
   render();
 });
 $("weekdayList").addEventListener("click", function (e) {
@@ -473,11 +556,85 @@ $("weekdayList").addEventListener("click", function (e) {
   var dayIndex = Number(btn.getAttribute("data-day"));
   state.weekdays[dayIndex] = !state.weekdays[dayIndex];
   saveWeekdays(state.weekdays);
+  syncWidgetSnapshot();
   render();
 });
 $("resetWeekdaysBtn").addEventListener("click", function () {
   state.weekdays = DEFAULT_WEEKDAYS.slice();
   saveWeekdays(state.weekdays);
+  syncWidgetSnapshot();
+  render();
+});
+/* Alongamento avulso: super simples — um botão, checkboxes, salvar.
+   "Geral" é o padrão; marcar uma parte específica desmarca "Geral";
+   desmarcar todas as partes volta para "Geral"; marcar "Geral" limpa
+   as partes específicas. Não conta no anel 9/9 nem na sequência. */
+function adhocFormBoxes() {
+  return Array.prototype.slice.call(document.querySelectorAll("#adhocForm input[type=checkbox]"));
+}
+function adhocCheckedParts() {
+  return adhocFormBoxes().filter(function (b) { return b.checked; }).map(function (b) { return b.value; });
+}
+function adhocResetForm() {
+  adhocFormBoxes().forEach(function (b) { b.checked = (b.value === "Geral"); });
+}
+$("adhocOpenBtn").addEventListener("click", function () {
+  $("adhocForm").hidden = false;
+  $("adhocOpenBtn").hidden = true;
+  $("adhocConfirm").hidden = true;
+  var first = document.querySelector("#adhocForm input[type=checkbox]");
+  if (first) first.focus();
+});
+$("adhocCancelBtn").addEventListener("click", function () {
+  $("adhocForm").hidden = true;
+  $("adhocOpenBtn").hidden = false;
+  adhocResetForm();
+});
+$("adhocForm").addEventListener("change", function (e) {
+  var box = e.target;
+  if (!box || box.type !== "checkbox") return;
+  var boxes = adhocFormBoxes();
+  var geral = boxes.filter(function (b) { return b.value === "Geral"; })[0];
+  if (box.value === "Geral" && box.checked) {
+    boxes.forEach(function (b) { if (b.value !== "Geral") b.checked = false; });
+  } else if (box.value === "Geral" && !box.checked) {
+    // Desmarcar "Geral" sem marcar nada deixa o formulário vazio:
+    // volta para "Geral" para sempre haver uma opção marcada.
+    var anyChecked = boxes.some(function (b) { return b.checked; });
+    if (!anyChecked) box.checked = true;
+  } else if (box.value !== "Geral" && box.checked) {
+    if (geral) geral.checked = false;
+  } else if (box.value !== "Geral" && !box.checked) {
+    var anySpecific = boxes.some(function (b) { return b.value !== "Geral" && b.checked; });
+    if (!anySpecific && geral) geral.checked = true;
+  }
+});
+$("adhocForm").addEventListener("submit", function (e) {
+  e.preventDefault();
+  var parts = adhocCheckedParts();
+  if (parts.length === 0) parts = ["Geral"];
+  var now = new Date();
+  state.adhoc.push({
+    id: now.getTime() + "-" + Math.floor(Math.random() * 100000),
+    dateKey: dateKeyOf(now),
+    time: pad(now.getHours()) + ":" + pad(now.getMinutes()),
+    parts: parts
+  });
+  saveAdhoc(state.adhoc);
+  adhocResetForm();
+  $("adhocForm").hidden = true;
+  $("adhocOpenBtn").hidden = false;
+  var confirm = $("adhocConfirm");
+  confirm.hidden = false;
+  setTimeout(function () { confirm.hidden = true; }, 4000);
+  render();
+});
+$("adhocList").addEventListener("click", function (e) {
+  var btn = e.target.closest("button[data-adhoc-id]");
+  if (!btn) return;
+  var id = btn.getAttribute("data-adhoc-id");
+  state.adhoc = state.adhoc.filter(function (entry) { return String(entry.id) !== id; });
+  saveAdhoc(state.adhoc);
   render();
 });
 $("notifBtn").addEventListener("click", function () {
@@ -494,25 +651,17 @@ var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: stand
   || (typeof navigator.standalone === "boolean" && navigator.standalone);
 var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
+/* A caixa de instalação é SEMPRE visível (nunca escondida), exceto
+   quando o app já está instalado. Sem o evento beforeinstallprompt,
+   o botão fica desativado e o texto explica como instalar manualmente
+   — assim a seção aparece até em leitores que não rodam JavaScript. */
 function updateInstallBox() {
   var box = $("installBox");
   if (!box) return;
   if (isStandalone) { box.hidden = true; return; }
-  if (isIOS) {
-    box.hidden = false;
-    $("installBtn").hidden = true;
-    $("iosInstallHint").hidden = false;
-    $("installText").hidden = true;
-    return;
-  }
-  if (deferredInstallPrompt) {
-    box.hidden = false;
-    $("installBtn").hidden = false;
-    $("iosInstallHint").hidden = true;
-    $("installText").hidden = false;
-  } else {
-    box.hidden = true;
-  }
+  box.hidden = false;
+  var btn = $("installBtn");
+  if (btn) btn.disabled = !deferredInstallPrompt;
 }
 window.addEventListener("beforeinstallprompt", function (e) {
   e.preventDefault();
@@ -542,6 +691,22 @@ if ("serviceWorker" in navigator && (location.protocol === "http:" || location.p
   });
 }
 
+/* Atalhos do PWA: se a página abriu com #pausas, #historico ou #lembretes,
+   rola até a seção correspondente. Sem erro se o elemento não existir. */
+function scrollToHash() {
+  try {
+    var hash = location.hash ? location.hash.slice(1) : "";
+    if (hash !== "pausas" && hash !== "historico" && hash !== "lembretes") return;
+    var el = document.getElementById(hash);
+    if (!el) return;
+    if (el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { /* ignora: a página continua funcionando sem rolar */ }
+}
+window.addEventListener("hashchange", scrollToHash);
+
 updateInstallBox();
+renderWeekdays(); // garante a lista de dias mesmo antes do primeiro render()
 setInterval(function () { state.now = new Date(); render(); }, 20000);
 render();
+scrollToHash();
+syncWidgetSnapshot();

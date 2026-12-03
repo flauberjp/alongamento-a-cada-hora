@@ -26,14 +26,14 @@
       <button type="button" id="todayBtn" class="btn btn-ghost" hidden>Voltar para hoje</button>
     </header>
 
-    <section id="installBox" class="card install-box" aria-label="Instalar o aplicativo" hidden>
+    <section id="installBox" class="card install-box" aria-label="Instalar o aplicativo">
       <div class="install-row">
         <div>
           <p class="settings-title">Instalar no telefone</p>
           <p id="installText" class="muted">Instale o app para abrir direto da tela de início, sem abrir o navegador.</p>
-          <p id="iosInstallHint" class="muted" hidden>No iPhone ou iPad: toque em <strong>Compartilhar</strong> e depois em <strong>“Adicionar à Tela de Início”</strong>.</p>
+          <p id="installManual" class="muted small">No Chrome: menu <strong>⋮</strong> &gt; <strong>Instalar app</strong> / <strong>Adicionar à tela inicial</strong>. No iPhone ou iPad: toque em <strong>Compartilhar</strong> e depois em <strong>“Adicionar à Tela de Início”</strong>.</p>
         </div>
-        <button type="button" id="installBtn" class="btn btn-primary">Instalar app</button>
+        <button type="button" id="installBtn" class="btn btn-primary" disabled>Instalar app</button>
       </div>
     </section>
 
@@ -68,6 +68,34 @@
       </div>
     </section>
 
+    <section id="avulso" class="card avulso-card" aria-label="Alongamento avulso">
+      <p class="settings-title">Alongamento avulso</p>
+      <p class="muted">Fez um alongamento fora dos horários? Registre aqui, rapidinho.</p>
+      <button type="button" id="adhocOpenBtn" class="btn btn-primary btn-big">Registrei um alongamento agora</button>
+      <form id="adhocForm" class="adhoc-form" hidden>
+        <fieldset>
+          <legend>O que você alongou?</legend>
+          <ul class="adhoc-parts">
+            <li><label><input type="checkbox" value="Geral" checked /> Geral</label></li>
+            <li><label><input type="checkbox" value="Pescoço e ombros" /> Pescoço e ombros</label></li>
+            <li><label><input type="checkbox" value="Coluna e costas" /> Coluna e costas</label></li>
+            <li><label><input type="checkbox" value="Punhos e mãos" /> Punhos e mãos</label></li>
+            <li><label><input type="checkbox" value="Quadril e pernas" /> Quadril e pernas</label></li>
+            <li><label><input type="checkbox" value="Peito e postura" /> Peito e postura</label></li>
+            <li><label><input type="checkbox" value="Laterais do tronco" /> Laterais do tronco</label></li>
+            <li><label><input type="checkbox" value="Pernas e panturrilhas" /> Pernas e panturrilhas</label></li>
+            <li><label><input type="checkbox" value="Corpo todo" /> Corpo todo</label></li>
+          </ul>
+        </fieldset>
+        <div class="actions">
+          <button type="button" id="adhocCancelBtn" class="btn btn-soft">Cancelar</button>
+          <button type="submit" class="btn btn-primary btn-big">Salvar alongamento</button>
+        </div>
+      </form>
+      <p id="adhocConfirm" class="adhoc-confirm" role="status" hidden>Alongamento registrado! ✓</p>
+      <ul id="adhocList" class="adhoc-list"></ul>
+    </section>
+
     <section id="reminderBanner" class="card banner" aria-label="Lembrete de alongamento" hidden>
       <div class="banner-row">
         <div class="reminder-pulse" aria-hidden="true">⏰</div>
@@ -83,12 +111,12 @@
       </div>
     </section>
 
-    <section aria-label="Horários do dia">
+    <section id="pausas" aria-label="Horários do dia">
       <h2 id="slotsTitle">Pausas de hoje</h2>
       <ul id="slotList" class="slot-list"></ul>
     </section>
 
-    <section aria-label="Últimos 7 dias">
+    <section id="historico" aria-label="Últimos 7 dias">
       <h2>Últimos 7 dias</h2>
       <div class="card">
         <ul id="historyList" class="history-list"></ul>
@@ -96,7 +124,7 @@
       </div>
     </section>
 
-    <section aria-label="Lembretes">
+    <section id="lembretes" aria-label="Lembretes">
       <h2>Lembretes</h2>
       <div class="card">
         <div class="settings-row">
@@ -118,7 +146,15 @@
       <h2>Dias da semana</h2>
       <div class="card">
         <p class="muted">Escolha em quais dias os lembretes disparam. Por padrão, só de segunda a sexta — sábado e domingo não têm alarmes.</p>
-        <ul id="weekdayList" class="weekday-list"></ul>
+        <ul id="weekdayList" class="weekday-list">
+          <li class="weekday-row"><div><p class="weekday-name">Segunda</p><p class="muted small">Lembretes ligados</p></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Lembretes de segunda" data-day="1"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Terça</p><p class="muted small">Lembretes ligados</p></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Lembretes de terça" data-day="2"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Quarta</p><p class="muted small">Lembretes ligados</p></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Lembretes de quarta" data-day="3"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Quinta</p><p class="muted small">Lembretes ligados</p></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Lembretes de quinta" data-day="4"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Sexta</p><p class="muted small">Lembretes ligados</p></div><button type="button" class="switch" role="switch" aria-checked="true" aria-label="Lembretes de sexta" data-day="5"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Sábado</p><p class="muted small">Sem lembretes</p></div><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Lembretes de sábado" data-day="6"><span class="switch-knob"></span></button></li>
+          <li class="weekday-row"><div><p class="weekday-name">Domingo</p><p class="muted small">Sem lembretes</p></div><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Lembretes de domingo" data-day="0"><span class="switch-knob"></span></button></li>
+        </ul>
         <div class="actions">
           <button type="button" id="resetWeekdaysBtn" class="btn btn-soft">Restaurar padrão</button>
         </div>

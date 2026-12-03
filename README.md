@@ -12,8 +12,23 @@ Versão standalone, sem dependências: só HTML, CSS e JavaScript puro. Não pre
 - **Lembretes:** um interruptor liga/desliga os lembretes de hora em hora (a escolha fica salva). Na hora da pausa, aparece um banner dentro do app e, se você permitir, uma notificação do navegador.
 - **Dias da semana:** os lembretes só disparam nos dias ativados. Por padrão, **segunda a sexta ligados e sábado e domingo desligados** — cada dia pode ser ligado ou desligado separadamente, e dá para restaurar o padrão. Nos dias desativados não há banner, vídeo automático nem notificação; a contagem para o próximo lembrete pula para o próximo dia ativo (por exemplo, sexta depois das 17h → segunda às 9h). Você ainda pode ver e marcar as pausas manualmente num dia desativado, e dias desativados não contam nem quebram a sequência.
 - **Vídeos:** cada horário tem o botão **“Ver como fazer”**, que abre o vídeo do YouTube incorporado dentro da própria página (com o link **“Assistir no YouTube”** como alternativa). Quando chega a hora do alongamento, o vídeo daquela pausa abre sozinho e toca em loop, sem som — toque no vídeo para ativar o som. Dá para fechar o vídeo; ele só não reabre naquele horário.
-- **Histórico:** veja e corrija as marcações dos últimos 7 dias, navegando entre os dias e voltando para hoje.
+- **Histórico:** veja e corrija as marcações dos últimos 7 dias, navegando entre os dias e voltando para hoje. Os alongamentos avulsos aparecem no histórico como “+N avulsos” ao lado da contagem do dia.
+- **Alongamento avulso:** fez um alongamento fora dos horários? Toque em **“Registrei um alongamento agora”**, marque o que você alongou (ou deixe em “Geral”) e toque em **“Salvar alongamento”**. Pronto, em 2 passos. Os avulsos ficam salvos com data e hora, aparecem na lista do dia (com “Desfazer” para apagar) e no histórico — mas **não contam** no anel de 9 pausas, não contam na sequência de dias e não disparam lembretes.
 - **Responsivo:** o layout se adapta do celular (a partir de 320px) ao computador, com alvos de toque de pelo menos 44px e vídeo em 16:9 ocupando a largura da tela, sem rolagem horizontal.
+
+## Alongamento avulso (fora dos horários)
+
+É o alongamento que você faz quando quer, fora das 9 pausas de hora em hora. Em 2 passos:
+
+1. Toque em **“Registrei um alongamento agora”** (logo depois do anel de progresso).
+2. Marque o que você alongou e toque em **“Salvar alongamento”**.
+
+As opções são checkboxes e dá para marcar uma ou mais de uma: Pescoço e ombros, Coluna e costas, Punhos e mãos, Quadril e pernas, Peito e postura, Laterais do tronco, Pernas e panturrilhas e Corpo todo. Se não quiser especificar, deixe em **“Geral”** (vem marcado por padrão): marcar uma parte específica desmarca o “Geral”, e desmarcar todas as partes volta para “Geral”.
+
+O que os avulsos fazem e o que não fazem:
+
+- Ficam salvos com data e hora, aparecem na lista do dia (com “Desfazer” para apagar) e contam no histórico como “+N avulsos”.
+- **Não contam** no anel de 9 pausas do dia, **não contam** na sequência de dias e **não disparam** lembretes — o anel e a sequência são só das pausas de hora em hora.
 
 ## Instalar no telefone (PWA)
 
@@ -25,7 +40,7 @@ O app é um PWA e pode ser instalado na tela de início, sem loja de aplicativos
 2. Toque no menu **⋮** e depois em **“Instalar app”** ou **“Adicionar à tela inicial”**.
 3. Confirme. O app abre em tela cheia, como um aplicativo instalado.
 
-Também aparece um botão **“Instalar app”** dentro do próprio app quando o navegador oferece a instalação.
+A seção **“Instalar no telefone”** aparece sempre dentro do próprio app: quando o navegador oferece a instalação, o botão **“Instalar app”** fica ativo; antes disso, ele fica desativado e o texto ao lado explica como instalar manualmente (Chrome: menu ⋮ > “Instalar app”; iPhone/iPad: Compartilhar > “Adicionar à Tela de Início”).
 
 ### iPhone / iPad (Safari)
 
@@ -34,6 +49,34 @@ Também aparece um botão **“Instalar app”** dentro do próprio app quando o
 3. Toque em **“Adicionar à Tela de Início”** e confirme.
 
 O próprio app mostra essa dica no iPhone/iPad. Limitação do iOS: o ícone da tela de início é um SVG neste projeto; o iOS espera um ícone PNG para mostrar o ícone personalizado — sem um PNG, o iPhone pode mostrar um ícone genérico ou uma captura da página. O app funciona normalmente do mesmo jeito.
+
+### Atalhos do app (Android)
+
+Depois de instalado, segure o ícone do app na tela de início para ver os atalhos rápidos:
+
+- **Pausa de hoje** — abre o app direto nas pausas de hoje (9h às 17h).
+- **Últimos 7 dias** — abre o app direto no histórico.
+- **Lembretes** — abre o app direto nas configurações de lembretes.
+
+Os atalhos são ações rápidas, não um widget ao vivo na tela de início: eles abrem o app já na seção certa. Um widget de verdade no Android, com o progresso (por exemplo, “3/9”) visível sem abrir o app, precisa de código nativo — não dá para fazer só com PWA.
+
+### Widget no Windows 11 (Painel de Widgets)
+
+No Windows 11, o PWA **tem** widget de verdade, no Painel de Widgets — recurso experimental do Microsoft Edge (a partir do Edge 108), só no Windows 11. Ele mostra o progresso de hoje (“X/9 pausas feitas”), a próxima pausa (hora e alongamento) e um botão **“Abrir app”**.
+
+Como colocar:
+
+1. Instale o PWA no Microsoft Edge: abra o site no Edge, clique no menu **…** e depois em **“Instalar Alongamento a Cada Hora”** (ou use o botão **“Instalar app”** dentro do próprio app).
+2. Abra o Painel de Widgets com **Win + W** (ou pelo ícone de Widgets na barra de tarefas).
+3. Clique em **“Adicionar widgets”**, procure **“Alongamento a Cada Hora”** e adicione.
+
+O que ele mostra e os limites:
+
+- **Progresso de hoje:** o widget lê um instantâneo que o app grava no Cache Storage sempre que você abre o app ou marca uma pausa. Ou seja, o progresso é o da última vez que o app foi aberto — se você marcar pausas no app, o widget passa a mostrar o número atualizado na próxima atualização (o widget é atualizado a cada 15 minutos e sempre que o painel reabre).
+- **Próxima pausa:** calculada pela hora atual e pelos dias da semana configurados (por padrão, só de segunda a sexta). Em dia desativado, o widget avisa que não há pausas.
+- **Botão “Abrir app”:** abre o app direto nas pausas de hoje.
+- **Limites:** só funciona no Windows 11 com Edge; é um cartão Adaptive Card, não a página do app — não dá para marcar a pausa direto no widget, nem ver o vídeo nele. O service worker não consegue ler o `localStorage` da página, por isso o progresso depende do instantâneo (veja acima). Sem abrir o app nenhuma vez, o widget mostra “—/9 pausas feitas” e pede para abrir o app. Para testar no próprio computador, o Windows pede WinAppSDK e o Modo Desenvolvedor ativado (documentação da Microsoft, “Display a PWA widget in the Windows Widgets Board”).
+- O ícone do widget e a prévia no seletor usam o SVG do app; uma captura PNG de 600×400 melhoraria a prévia, mas este projeto só tem arquivos de texto.
 
 ### Offline
 
@@ -74,8 +117,8 @@ Depois abra o endereço que aparecer no terminal (geralmente http://localhost:30
 
 ## O que você precisa saber
 
-- **Sem instalação:** não há `package.json`, `node_modules`, build nem banco de dados. São só os arquivos `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js` e `icon.svg`.
-- **Seus dados ficam no navegador:** marcações, lembretes, dias da semana e preferências são salvos em `localStorage`, neste navegador e neste aparelho. Apagar os dados do site apaga o histórico. Não há conta, login nem sincronização entre aparelhos.
+- **Sem instalação:** não há `package.json`, `node_modules`, build nem banco de dados. São só os arquivos `index.html`, `styles.css`, `app.js`, `manifest.webmanifest`, `sw.js`, `icon.svg` e os dois arquivos do widget em `widgets/`.
+- **Seus dados ficam no navegador:** marcações, alongamentos avulsos, lembretes, dias da semana e preferências são salvos em `localStorage`, neste navegador e neste aparelho. Apagar os dados do site apaga o histórico. Não há conta, login nem sincronização entre aparelhos.
 - **Vídeos precisam de internet:** os vídeos são incorporados do YouTube. Sem internet, o app abre e as marcações funcionam, mas os vídeos não carregam.
 - **Lembretes só funcionam com a página aberta:** os lembretes são temporizadores dentro da página, não são agendamentos do servidor nem do sistema. Para receber o aviso na hora, deixe a aba do app aberta. A notificação do navegador também precisa de permissão (o app pede quando você clica em “Ativar notificações do navegador”) e da página aberta.
 - **Autoplay sem som:** os navegadores só permitem reprodução automática sem som. Por isso, o vídeo que abre sozinho na hora da pausa começa mudo e em loop — toque no vídeo para ativar o som.
@@ -86,9 +129,11 @@ Depois abra o endereço que aparecer no terminal (geralmente http://localhost:30
 | --- | --- |
 | `index.html` | Estrutura da página (título, anel de progresso, banner, lista de horários, histórico, lembretes e dias da semana). |
 | `styles.css` | Toda a aparência do app (cores, modo claro/escuro, anel, banner, botões e o layout responsivo). |
-| `app.js` | Toda a lógica: horários, marcações, progresso, sequência, lembretes, dias da semana, vídeos, histórico e instalação do PWA. |
-| `manifest.webmanifest` | Manifesto do PWA (nome, cores, ícone e tela de início). |
-| `sw.js` | Service worker: guarda o app para uso offline. |
+| `app.js` | Toda a lógica: horários, marcações, progresso, sequência, lembretes, dias da semana, alongamentos avulsos, vídeos, histórico e instalação do PWA. |
+| `manifest.webmanifest` | Manifesto do PWA (nome, cores, ícone, tela de início, atalhos do app e widget do Windows 11). |
+| `sw.js` | Service worker: guarda o app para uso offline e renderiza/atualiza o widget do Windows 11. |
+| `widgets/alongamento-template.json` | Cartão Adaptive Card 1.5 do widget do Windows 11 (o que o widget mostra e o botão “Abrir app”). |
+| `widgets/alongamento-data.json` | Dados iniciais do widget (progresso e próxima pausa); o app substitui por um instantâneo atualizado quando aberto. |
 | `icon.svg` | Ícone do app (SVG, texto). |
 | `README.md` | Este arquivo. |
 | `.gitignore` | Ignora arquivos de sistema e de editores; não há nada para instalar ou gerar. |
@@ -116,5 +161,5 @@ A versão original rodava no ambiente do Muse, com servidor, banco de dados e ag
 - O banco de dados virou `localStorage`.
 - As ações do servidor viraram funções em `app.js`.
 - Os lembretes agendados no servidor viraram temporizadores dentro da página (só disparam com a página aberta).
-- O widget de progresso da tela inicial do Muse não existe aqui — o progresso aparece no anel da própria página.
+- O widget de progresso da tela inicial do Muse não existe aqui — no lugar dele, há o widget do Painel de Widgets do Windows 11 (veja acima) e o progresso no anel da própria página. No Android, um widget ao vivo na tela de início continua não sendo possível só com PWA.
 - Os lembretes do servidor (todos os dias, 9h–17h) viraram a configuração de dias da semana: por padrão só de segunda a sexta, configurável dia a dia.

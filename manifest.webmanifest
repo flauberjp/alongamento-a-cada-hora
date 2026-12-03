@@ -1,1 +1,97 @@
-{"background_color":"#eef4ee","description":"Uma pausa para alongar a cada hora, das 9h às 17h, com vídeo demonstrativo em cada horário.","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"},{"purpose":"maskable","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"pt-BR","name":"Alongamento a Cada Hora","orientation":"portrait","scope":".","short_name":"Alongamento","start_url":"./index.html","theme_color":"#1d7a4f"}
+{
+  "background_color": "#eef4ee",
+  "description": "Uma pausa para alongar a cada hora, das 9h às 17h, com vídeo demonstrativo em cada horário.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "any",
+      "src": "icon.svg",
+      "type": "image/svg+xml"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Alongamento a Cada Hora",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "Alongamento",
+  "shortcuts": [
+    {
+      "description": "Ver as pausas de hoje, das 9h às 17h.",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "Pausa de hoje",
+      "short_name": "Hoje",
+      "url": "./index.html#pausas"
+    },
+    {
+      "description": "Ver e corrigir as marcações dos últimos 7 dias.",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "Últimos 7 dias",
+      "short_name": "Histórico",
+      "url": "./index.html#historico"
+    },
+    {
+      "description": "Ligar, desligar e configurar os lembretes de hora em hora.",
+      "icons": [
+        {
+          "sizes": "any",
+          "src": "icon.svg",
+          "type": "image/svg+xml"
+        }
+      ],
+      "name": "Lembretes",
+      "short_name": "Lembretes",
+      "url": "./index.html#lembretes"
+    }
+  ],
+  "start_url": "./index.html",
+  "theme_color": "#1d7a4f",
+  "widgets": [
+    {
+      "name": "Alongamento a Cada Hora",
+      "short_name": "Alongamento",
+      "description": "Progresso de hoje e a próxima pausa de alongamento, das 9h às 17h.",
+      "tag": "alongamento-hoje",
+      "template": "alongamento-template",
+      "ms_ac_template": "widgets/alongamento-template.json",
+      "data": "widgets/alongamento-data.json",
+      "type": "application/json",
+      "screenshots": [
+        {
+          "src": "icon.svg",
+          "sizes": "any",
+          "label": "Widget Alongamento a Cada Hora no Painel de Widgets do Windows 11",
+          "platform": "Windows"
+        }
+      ],
+      "icons": [
+        {
+          "src": "icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ],
+      "auth": false,
+      "update": 900,
+      "multiple": false
+    }
+  ]
+}
