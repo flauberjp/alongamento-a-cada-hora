@@ -4,7 +4,7 @@
 
 "use strict";
 
-var CACHE_NAME = "alongamento-a-cada-hora-v8";
+var CACHE_NAME = "alongamento-a-cada-hora-v9";
 var WIDGET_CACHE_NAME = "alongamento-widget-v1";
 var WIDGET_TAG = "alongamento-hoje";
 var APP_SHELL = [
@@ -26,6 +26,14 @@ self.addEventListener("install", function (event) {
       return self.skipWaiting();
     })
   );
+});
+
+/* A página pede para o worker em espera assumir na hora (quando o
+   usuário toca em "Atualizar agora" no aviso de nova versão). */
+self.addEventListener("message", function (event) {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", function (event) {

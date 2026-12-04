@@ -10,7 +10,7 @@
    versão do cache do service worker (sw.js). Ao publicar uma nova
    versão, mude este número E o cache do sw.js juntos, para os dois
    nunca ficarem diferentes. */
-var APP_VERSION = "8";
+var APP_VERSION = "9";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -895,11 +895,98 @@ window.addEventListener("appinstalled", function () {
   updateInstallBtn();
 });
 
-if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () { /* sem service worker: o app continua funcionando */ });
+/* Atualizações do PWA: o navegador só procura um service worker novo
+   quando o app é (re)lançado; se o Android só retoma o app do fundo,
+   nada é verificado e a página aberta continua com o JavaScript velho.
+   Por isso a página (1) guarda o registro do service worker, (2) ouve
+   "updatefound" e mostra um aviso discreto quando um worker novo fica
+   instalado, (3) recarrega uma única vez quando o worker novo assume
+   o controle e (4) pede uma verificação nova sempre que o app volta
+   para o primeiro plano ou a janela ganha o foco. */
+var swRegistration = null;
+var swUpdateWaiting = null;
+var swReloading = false;
+var swHadController = !!(
+  typeof navigator !== "undefined" && navigator.serviceWorker && navigator.serviceWorker.controller
+);
+
+function showUpdateBanner() {
+  var banner = $("updateBanner");
+  if (banner) banner.hidden = false;
+}
+function hideUpdateBanner() {
+  var banner = $("updateBanner");
+  if (banner) banner.hidden = true;
+}
+function reloadForUpdate() {
+  if (swReloading) return;
+  swReloading = true;
+  try { window.location.reload(); } catch (e) { /* ignora */ }
+}
+function requestSwUpdate() {
+  if (!swRegistration || !swRegistration.update) return;
+  try {
+    var p = swRegistration.update();
+    if (p && p.catch) p.catch(function () { /* sem rede: ignora */ });
+  } catch (e) { /* ignora */ }
+}
+function trackSwUpdate(worker) {
+  if (!worker) return;
+  worker.addEventListener("statechange", function () {
+    if (worker.state === "installed" && navigator.serviceWorker.controller) {
+      swUpdateWaiting = worker;
+      showUpdateBanner();
+    }
   });
 }
+function applySwUpdate() {
+  var waiting = swUpdateWaiting
+    || (swRegistration && swRegistration.waiting);
+  if (waiting && waiting.postMessage) {
+    try { waiting.postMessage({ type: "SKIP_WAITING" }); } catch (e) { /* ignora */ }
+  } else {
+    requestSwUpdate();
+  }
+  /* Segurança: se o "controllerchange" não chegar (worker muito velho,
+     por exemplo), recarrega mesmo assim depois de alguns segundos. A
+     trava em reloadForUpdate() impede recarregar duas vezes. */
+  setTimeout(function () { reloadForUpdate(); }, 5000);
+}
+
+if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").then(function (registration) {
+      swRegistration = registration;
+      if (registration.waiting && navigator.serviceWorker.controller) {
+        swUpdateWaiting = registration.waiting;
+        showUpdateBanner();
+      }
+      registration.addEventListener("updatefound", function () {
+        trackSwUpdate(registration.installing);
+      });
+    }).catch(function () { /* sem service worker: o app continua funcionando */ });
+  });
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    /* Na primeira instalação não havia controlador antes: não recarrega.
+       Recarrega só quando já havia um worker controlando a página (ou
+       quando uma atualização estava aguardando). */
+    if (swHadController || swUpdateWaiting) reloadForUpdate();
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) requestSwUpdate();
+  });
+  window.addEventListener("focus", function () {
+    requestSwUpdate();
+  });
+}
+var updateNowBtn = $("updateNowBtn");
+if (updateNowBtn) updateNowBtn.addEventListener("click", function () {
+  applySwUpdate();
+});
+var updateCloseBtn = $("updateCloseBtn");
+if (updateCloseBtn) updateCloseBtn.addEventListener("click", function () {
+  hideUpdateBanner();
+});
 
 /* Atalhos do PWA: se a página abriu com #pausas, #historico ou #lembretes,
    rola até a seção correspondente. Sem erro se o elemento não existir. */

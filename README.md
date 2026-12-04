@@ -94,7 +94,11 @@ O que ele mostra e os limites:
 
 Depois de instalado (ou da primeira visita servida por http/https), o app abre sem internet: marcações, progresso e histórico funcionam offline. **Os vídeos do YouTube precisam de internet** — sem conexão eles não carregam.
 
-O rodapé da página mostra a versão do app (por exemplo, “Alongamento a Cada Hora · versão 8”) e há também um selo bem pequeno no canto superior direito da tela — um triângulo verde com o número da versão (por exemplo, “V8”) — sempre visível por cima de tudo; depois de uma atualização, feche o app por completo e abra de novo para carregar a versão nova.
+O rodapé da página mostra a versão do app (por exemplo, “Alongamento a Cada Hora · versão 9”) e há também um selo bem pequeno no canto superior direito da tela — um triângulo verde com o número da versão (por exemplo, “V9”) — sempre visível por cima de tudo.
+
+### Como as atualizações chegam no app instalado
+
+Não precisa reinstalar nada: o app instalado é o próprio site. Sempre que você abre o app — e também quando ele volta para o primeiro plano depois de ficar em segundo plano — o app verifica se existe uma versão nova no site. Quando existe, aparece um aviso discreto na parte de baixo da tela (“Nova versão disponível”) com um botão **Atualizar agora**: tocando nele, o app troca para a versão nova na hora, sem apagar suas marcações, água ou histórico. Se preferir, dá para fechar o aviso com o ✕ e continuar na versão antiga até a próxima abertura; o aviso volta a aparecer quando houver outra versão nova.
 
 > O service worker só funciona servido por http/https (servidor local ou GitHub Pages, por exemplo). Abrindo o `index.html` direto pelo `file://`, o app funciona normal, mas sem service worker e sem instalação como PWA.
 
