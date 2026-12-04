@@ -17,6 +17,9 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Indicador de versão: triângulo discreto no canto superior direito,
+       sempre visível por cima de tudo (não intercepta toques). -->
+  <div class="version-badge" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><polygon points="0,0 34,0 34,34" fill="#1d7a4f" fill-opacity="0.85" /><text id="versionBadgeText" x="24" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff" font-family="system-ui, sans-serif">V8</text></svg></div>
   <!-- Água do dia: trilho fixo na lateral direita, sempre visível.
        O conteúdo rola, a garrafa fica no mesmo lugar. -->
   <aside id="waterRail" class="water-rail" aria-label="Água do dia">
@@ -175,7 +178,7 @@
 
     <p id="footerNote" class="footer-note" hidden></p>
     <p class="footer-note">Seus dados ficam só neste navegador (localStorage). Os vídeos precisam de internet para o YouTube.</p>
-    <p id="appVersion" class="footer-note">Alongamento a Cada Hora · versão 7</p>
+    <p id="appVersion" class="footer-note">Alongamento a Cada Hora · versão 8</p>
   </main>
   <script src="app.js"></script>
 </body>

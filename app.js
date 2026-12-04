@@ -5,11 +5,12 @@
    PWA: manifest + service worker (sw.js) só em http/https; em file://
    o app funciona normal, sem service worker e sem instalação. */
 
-/* Versão do app: número único que aparece no rodapé da página e que
-   deve ser sempre igual à versão do cache do service worker (sw.js).
-   Ao publicar uma nova versão, mude este número E o cache do sw.js
-   juntos, para os dois nunca ficarem diferentes. */
-var APP_VERSION = "7";
+/* Versão do app: número único que aparece no rodapé da página e no
+   selo do canto superior direito, e que deve ser sempre igual à
+   versão do cache do service worker (sw.js). Ao publicar uma nova
+   versão, mude este número E o cache do sw.js juntos, para os dois
+   nunca ficarem diferentes. */
+var APP_VERSION = "8";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -914,11 +915,14 @@ function scrollToHash() {
 window.addEventListener("hashchange", scrollToHash);
 
 updateInstallBtn();
-/* Escreve a versão no rodapé a partir de APP_VERSION (o HTML já traz
-   o mesmo texto como reserva, caso o JavaScript nem chegue a rodar). */
+/* Escreve a versão no rodapé e no selo do canto superior direito a
+   partir de APP_VERSION (o HTML já traz os mesmos textos como
+   reserva, caso o JavaScript nem chegue a rodar). */
 (function showAppVersion() {
   var el = $("appVersion");
   if (el) el.textContent = "Alongamento a Cada Hora · versão " + APP_VERSION;
+  var badge = $("versionBadgeText");
+  if (badge) badge.textContent = "V" + APP_VERSION;
 })();
 
 renderWeekdays(); // garante a lista de dias mesmo antes do primeiro render()

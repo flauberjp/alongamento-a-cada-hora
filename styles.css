@@ -319,6 +319,10 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   background: var(--coral-soft); color: var(--coral); font-size: .9rem; font-weight: 500;
 }
 .footer-note { text-align: center; font-size: .85rem; color: var(--dim); margin-top: 1.5rem; }
+/* Indicador de versão: triângulozinho no canto superior direito, fixo
+   por cima de tudo. pointer-events: none para nunca bloquear toques
+   no conteúdo (por exemplo, no botão "Instalar app" do cabeçalho). */
+.version-badge { position: fixed; top: 0; right: 0; z-index: 9999; pointer-events: none; line-height: 0; }
 
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: .55; }
