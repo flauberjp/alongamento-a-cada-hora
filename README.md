@@ -52,7 +52,7 @@ O app é um PWA e pode ser instalado na tela de início, sem loja de aplicativos
 2. Toque no menu **⋮** e depois em **“Instalar app”** ou **“Adicionar à tela inicial”**.
 3. Confirme. O app abre em tela cheia, como um aplicativo instalado.
 
-A seção **“Instalar no telefone”** aparece sempre dentro do próprio app: quando o navegador oferece a instalação, o botão **“Instalar app”** fica ativo; antes disso, ele fica desativado e o texto ao lado explica como instalar manualmente (Chrome: menu ⋮ > “Instalar app”; iPhone/iPad: Compartilhar > “Adicionar à Tela de Início”). O botão **“−”** no canto superior direito da seção minimiza a caixa para uma barrinha (sem escondê-la por completo); toque em **“+”** para expandir de novo — a preferência fica salva no navegador.
+O botão **“⬇ Instalar app”** fica no topo, no cabeçalho do app (igual ao do YouTube Personalizado) — não há mais a caixa grande “Instalar no telefone”: quando o navegador oferece a instalação, o botão fica ativo e abre o diálogo de instalação; antes disso, ele fica desativado (acinzentado) e um toque nele mostra uma linha logo abaixo do cabeçalho com os passos manuais (Chrome: menu ⋮ > “Instalar app”; iPhone/iPad: Compartilhar > “Adicionar à Tela de Início”), que pode ser fechada com o ✕. Quando o app já está instalado, o botão some.
 
 ### iPhone / iPad (Safari)
 

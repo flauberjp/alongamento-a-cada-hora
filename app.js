@@ -795,59 +795,50 @@ $("notifBtn").addEventListener("click", function () {
   });
 });
 
-/* PWA: instalação + service worker (só em http/https). */
+/* PWA: instalação + service worker (só em http/https).
+   O botão "Instalar app" é compacto e fica no topo, no cabeçalho —
+   igual ao do YouTube Personalizado. Ele está sempre visível, mas
+   desativado (acinzentado) até o navegador disparar
+   beforeinstallprompt; aí ele habilita e abre o diálogo de instalação.
+   Quando o app já está instalado, o botão some. */
 var deferredInstallPrompt = null;
 var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches)
   || (typeof navigator.standalone === "boolean" && navigator.standalone);
 var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
 
-/* A caixa de instalação é SEMPRE visível (nunca escondida), exceto
-   quando o app já está instalado. Sem o evento beforeinstallprompt,
-   o botão fica desativado e o texto explica como instalar manualmente
-   — assim a seção aparece até em leitores que não rodam JavaScript. */
-function updateInstallBox() {
-  var box = $("installBox");
-  if (!box) return;
-  if (isStandalone) { box.hidden = true; return; }
-  box.hidden = false;
+function updateInstallBtn() {
+  var wrap = $("installBtnWrap");
   var btn = $("installBtn");
-  if (btn) btn.disabled = !deferredInstallPrompt;
+  if (!wrap || !btn) return;
+  if (isStandalone) { wrap.hidden = true; hideInstallHint(); return; }
+  wrap.hidden = false;
+  btn.disabled = !deferredInstallPrompt;
+  if (deferredInstallPrompt) hideInstallHint();
 }
 
-/* Caixa de instalação retrátil: o botão "−" / "+" no canto superior
-   direito minimiza a caixa para uma barrinha (ícone + título + botão),
-   sem escondê-la por completo. O estado fica salvo no localStorage e
-   vale entre recarregamentos. Só some de vez quando o app já está
-   instalado — aí updateInstallBox() esconde a caixa inteira. */
-var INSTALL_COLLAPSED_KEY = "alongamento-install-collapsed-v1";
-function loadInstallCollapsed() {
-  try { return localStorage.getItem(INSTALL_COLLAPSED_KEY) === "1"; } catch (e) { return false; }
+/* Dica de instalação manual: um botão desativado não dispara clique
+   em todos os navegadores, então o toque cai no <span> que envolve o
+   botão — ele mostra a linha com os passos manuais (Chrome / iOS).
+   Quando o navegador oferece a instalação, o botão habilita e a dica
+   some, porque o clique passa a abrir o diálogo de instalação. */
+function showInstallHint() {
+  var hint = $("installHint");
+  if (hint) hint.hidden = false;
 }
-function saveInstallCollapsed(collapsed) {
-  try { localStorage.setItem(INSTALL_COLLAPSED_KEY, collapsed ? "1" : "0"); } catch (e) { /* ignora */ }
+function hideInstallHint() {
+  var hint = $("installHint");
+  if (hint) hint.hidden = true;
 }
-function applyInstallCollapsed(collapsed) {
-  try {
-    var box = $("installBox");
-    var btn = $("installCollapseBtn");
-    if (!box || !btn) return;
-    box.classList.toggle("collapsed", !!collapsed);
-    btn.setAttribute("aria-expanded", String(!collapsed));
-    btn.setAttribute("aria-label", collapsed ? "Expandir a seção de instalação" : "Minimizar a seção de instalação");
-    btn.textContent = collapsed ? "+" : "−";
-  } catch (e) { /* ignora: a caixa continua visível e expandida */ }
-}
-$("installCollapseBtn").addEventListener("click", function () {
-  var box = $("installBox");
-  if (!box) return;
-  var collapsed = !box.classList.contains("collapsed");
-  applyInstallCollapsed(collapsed);
-  saveInstallCollapsed(collapsed);
+$("installBtnWrap").addEventListener("click", function () {
+  if (!deferredInstallPrompt) showInstallHint();
+});
+$("installHintClose").addEventListener("click", function () {
+  hideInstallHint();
 });
 window.addEventListener("beforeinstallprompt", function (e) {
   e.preventDefault();
   deferredInstallPrompt = e;
-  updateInstallBox();
+  updateInstallBtn();
 });
 $("installBtn").addEventListener("click", function () {
   if (!deferredInstallPrompt) return;
@@ -855,15 +846,15 @@ $("installBtn").addEventListener("click", function () {
   deferredInstallPrompt = null;
   promptEvent.prompt();
   if (promptEvent.userChoice) {
-    promptEvent.userChoice.then(function () { updateInstallBox(); }).catch(function () { updateInstallBox(); });
+    promptEvent.userChoice.then(function () { updateInstallBtn(); }).catch(function () { updateInstallBtn(); });
   } else {
-    updateInstallBox();
+    updateInstallBtn();
   }
 });
 window.addEventListener("appinstalled", function () {
   deferredInstallPrompt = null;
   isStandalone = true;
-  updateInstallBox();
+  updateInstallBtn();
 });
 
 if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
@@ -885,8 +876,7 @@ function scrollToHash() {
 }
 window.addEventListener("hashchange", scrollToHash);
 
-updateInstallBox();
-applyInstallCollapsed(loadInstallCollapsed()); // restaura a caixa minimizada, se estava
+updateInstallBtn();
 renderWeekdays(); // garante a lista de dias mesmo antes do primeiro render()
 setInterval(function () { state.now = new Date(); render(); }, 20000);
 render();
