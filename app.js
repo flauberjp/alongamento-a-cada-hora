@@ -248,6 +248,20 @@ var state = {
   notifPerm: (typeof Notification === "undefined" ? "unsupported" : Notification.permission)
 };
 
+/* Vídeos: o render() roda a cada 20 s (para a contagem regressiva)
+   e reconstruía os iframes do YouTube do zero — quem tinha tocado
+   no alto-falante para tirar o mudo voltava a ficar mudo (e o vídeo
+   recomeçava) a cada ~20 s. Por isso um vídeo só é (re)criado
+   quando a chave dele muda; enquanto a chave for a mesma, o iframe
+   existente fica intacto e o som continua. Não adianta guardar o nó
+   do iframe e recolocá-lo: tirar um iframe do documento recarrega
+   o vídeo — então, na lista de horários, o innerHTML só é refeito
+   quando o HTML gerado realmente mudou (a lista só muda de hora em
+   hora ou quando o usuário marca algo, abre/fecha um vídeo ou troca
+   de dia; o relógio de 20 s não aparece nela). */
+var lastBannerVideoKey = null;
+var lastSlotListHtml = null;
+
 function $(id) { return document.getElementById(id); }
 function showError(msg) {
   var el = $("errorBox");
@@ -452,11 +466,21 @@ function render() {
     banner.hidden = false;
     $("bannerTitle").textContent = "Hora de alongar! São " + currentSlot + "h";
     $("bannerDetail").innerHTML = "<strong>" + escapeHtml(sug.title) + ".</strong> " + escapeHtml(sug.detail);
-    $("bannerVideo").innerHTML = videoHtml(sug, true);
+    // Só (re)cria o iframe do banner quando o vídeo muda (outro
+    // horário/dia): recriar a cada render() matava o som que o
+    // usuário tinha acabado de ativar no player.
+    var bannerVideoKey = todayKey + "-" + currentSlot;
+    if (bannerVideoKey !== lastBannerVideoKey) {
+      $("bannerVideo").innerHTML = videoHtml(sug, true);
+      lastBannerVideoKey = bannerVideoKey;
+    }
     maybeNotify(currentSlot, sug);
   } else {
     banner.hidden = true;
-    $("bannerVideo").innerHTML = "";
+    if (lastBannerVideoKey !== null) {
+      $("bannerVideo").innerHTML = "";
+      lastBannerVideoKey = null;
+    }
   }
 
   // Lista de horários (marcar manualmente funciona mesmo em dia desativado)
@@ -499,7 +523,14 @@ function render() {
     }
     html += '</div></li>';
   });
-  list.innerHTML = html;
+  // Só reescreve a lista quando o HTML mudou: reescrever a cada
+  // render() (a cada 20 s) destruía o iframe do vídeo aberto e ele
+  // voltava mudo e do começo. Os cliques continuam funcionando porque
+  // são tratados por delegação no #slotList, que nunca é recriado.
+  if (html !== lastSlotListHtml) {
+    list.innerHTML = html;
+    lastSlotListHtml = html;
+  }
 
   // Histórico — últimos 7 dias. Cada linha mostra, no mesmo espaço,
   // o dia, as pausas de alongamento (e os avulsos) e a água do dia.

@@ -154,6 +154,8 @@ Depois abra o endereço que aparecer no terminal (geralmente http://localhost:30
 
 Os vídeos são do YouTube, incorporados pelo endpoint oficial (`youtube.com/embed/<id>`), com `referrerpolicy="strict-origin-when-cross-origin"` e `playsinline=1`, para tocarem dentro da página.
 
+> Correção (04/12/2026): o app redesenha a tela a cada 20 segundos para atualizar a contagem regressiva, e isso recriava os vídeos do zero — quem tirava o mudo voltava a ficar mudo depois de ~15–20 segundos. Agora um vídeo só é recriado quando ele realmente muda (outro horário ou outro dia); enquanto for o mesmo vídeo, o som ativado continua tocando.
+
 | Hora | Alongamento | Vídeo |
 | --- | --- | --- |
 | 9h | Pescoço e ombros | `kxfQD9Q56xE` |
