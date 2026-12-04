@@ -4,7 +4,7 @@
 
 "use strict";
 
-var CACHE_NAME = "alongamento-a-cada-hora-v10";
+var CACHE_NAME = "alongamento-a-cada-hora-v11";
 var WIDGET_CACHE_NAME = "alongamento-widget-v1";
 var WIDGET_TAG = "alongamento-hoje";
 var APP_SHELL = [

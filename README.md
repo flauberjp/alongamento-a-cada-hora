@@ -94,7 +94,7 @@ O que ele mostra e os limites:
 
 Depois de instalado (ou da primeira visita servida por http/https), o app abre sem internet: marcações, progresso e histórico funcionam offline. **Os vídeos do YouTube precisam de internet** — sem conexão eles não carregam.
 
-O rodapé da página mostra a versão do app (por exemplo, “Alongamento a Cada Hora · versão 9”) e há também um selo bem pequeno no canto superior direito da tela — um triângulo verde com o número da versão (por exemplo, “V9”) — sempre visível por cima de tudo.
+O rodapé da página mostra a versão do app (por exemplo, “Alongamento a Cada Hora · versão 11”) e há também um selo bem pequeno no canto superior direito da tela — um triângulo verde com o número da versão (por exemplo, “V11”) — sempre visível por cima de tudo.
 
 ### Como as atualizações chegam no app instalado
 
