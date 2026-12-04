@@ -331,6 +331,17 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
    no conteúdo (por exemplo, no botão "Instalar app" do cabeçalho). */
 .version-badge { position: fixed; top: 0; right: 0; z-index: 9999; pointer-events: none; line-height: 0; }
 
+/* Link do GitHub: bolinha discreta no canto inferior direito, à esquerda
+   do trilho fixo da água (72px no desktop, 64px no celular), para nunca
+   cobrir a garrafa. O aviso de nova versão (bottom center) fica por cima
+   dele quando aparece. */
+.github-badge { position: fixed; right: calc(72px + 8px); bottom: 8px; z-index: 9000;
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--surface); border: 1px solid var(--border);
+  opacity: .7; line-height: 0; }
+.github-badge:hover { opacity: 1; }
+.github-badge svg { fill: var(--text); }
+
 @keyframes pulse-ring {
   0% { transform: scale(1); opacity: .55; }
   100% { transform: scale(1.35); opacity: 0; }
@@ -362,6 +373,8 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   .container { padding: 0 calc(64px + .5rem) 2rem .75rem; }
   /* Trilho da água mais fino no celular (64px), mas sempre visível. */
   .water-rail { width: 64px; padding: .375rem .25rem; gap: .375rem; }
+  /* Link do GitHub: acompanha o trilho mais fino no celular. */
+  .github-badge { right: calc(64px + 8px); }
   .bottle { width: 42px; }
   .bottle-body { height: clamp(160px, 38vh, 300px); }
   .water-add-btn { width: 2.75rem; height: 2.75rem; min-width: 2.75rem; min-height: 2.75rem; font-size: 1.125rem; }
