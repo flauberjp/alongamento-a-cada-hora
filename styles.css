@@ -399,3 +399,23 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   .reminder-pulse { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
   .history-day { width: 4.25rem; }
 }
+
+/* Paisagem (celular girado): a tela fica larga e baixa. Aproveita a
+   largura — container mais largo, anel e texto lado a lado, pausas em
+   duas colunas e as opções do avulso também em duas — e encolhe o
+   trilho da água, porque a garrafa alta não cabe numa tela baixa. Só
+   vale para paisagem com largura suficiente; em retrato nada muda. */
+@media (orientation: landscape) and (min-width: 600px) {
+  .container { max-width: 60rem; padding-right: calc(64px + 1rem); }
+  .hero { flex-wrap: nowrap; }
+  .slot-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adhoc-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Trilho da água mais fino e garrafa mais baixa em paisagem: a tela
+     é baixa e a garrafa cheia (180px + botões) tomaria quase toda a
+     altura. */
+  .water-rail { width: 64px; padding: .375rem .25rem; gap: .375rem; }
+  .bottle { width: 40px; }
+  .bottle-body { height: clamp(120px, 36vh, 240px); }
+  .water-add-btn { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; font-size: 1rem; }
+  .water-undo-btn { width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; }
+}
