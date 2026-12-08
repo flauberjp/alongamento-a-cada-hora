@@ -10,7 +10,7 @@
    versão do cache do service worker (sw.js). Ao publicar uma nova
    versão, mude este número E o cache do sw.js juntos, para os dois
    nunca ficarem diferentes. */
-var APP_VERSION = "15";
+var APP_VERSION = "16";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -294,9 +294,14 @@ function setMark(dateKey, hour, status) {
 }
 
 function videoHtml(suggestion, autoPlayLoop) {
+  /* enablejsapi=1: permite controlar o volume pela API do YouTube
+     (ver wireYouTubeIframe, abaixo). Sem ele o vídeo mudo, ao ser
+     desmutado no próprio player, voltava com o volume no mínimo. */
+  var originParam = (location.protocol === "http:" || location.protocol === "https:")
+    ? "&origin=" + encodeURIComponent(location.protocol + "//" + location.host) : "";
   var params = autoPlayLoop
-    ? "rel=0&playsinline=1&autoplay=1&mute=1&loop=1&playlist=" + encodeURIComponent(suggestion.videoId)
-    : "rel=0&playsinline=1";
+    ? "rel=0&playsinline=1&autoplay=1&mute=1&loop=1&playlist=" + encodeURIComponent(suggestion.videoId) + "&enablejsapi=1" + originParam
+    : "rel=0&playsinline=1&enablejsapi=1" + originParam;
   var watchUrl = "https://www.youtube.com/watch?v=" + suggestion.videoId;
   var html = '<div class="video"><div class="video-frame"><iframe'
     + ' src="https://www.youtube.com/embed/' + escapeHtml(suggestion.videoId) + '?' + params + '"'
@@ -313,6 +318,81 @@ function videoHtml(suggestion, autoPlayLoop) {
     + 'Assistir no YouTube: ' + escapeHtml(suggestion.videoTitle) + '</a></div>';
   return html;
 }
+
+/* Volume do vídeo: o vídeo começa mudo (autoplay só é permitido sem
+   som) e, ao desmutar no próprio player do YouTube, o volume voltava
+   no mínimo — o botão de som virava quase inútil. A API do YouTube
+   resolve: quando o player fica pronto, o volume é fixado em 100
+   (continuando mudo); ao desmutar, o som sai no máximo, e o botão
+   passa a ser praticamente liga/desliga. Se a API não carregar
+   (sem internet, por exemplo), o vídeo continua funcionando como
+   antes, só sem o ajuste de volume. */
+var ytApiReady = false;
+var ytPlayerQueue = [];
+var ytPlayers = [];
+var ytPlayerSeq = 0;
+
+function pruneYouTubePlayers() {
+  ytPlayers = ytPlayers.filter(function (p) {
+    try {
+      var frame = p.getIframe();
+      if (frame && frame.isConnected) return true;
+      try { p.destroy(); } catch (e) { /* ignora */ }
+      return false;
+    } catch (e) { return false; }
+  });
+}
+function wireYouTubeIframe(iframe) {
+  if (!iframe) return;
+  pruneYouTubePlayers();
+  if (!iframe.id) iframe.id = "yt-player-" + (++ytPlayerSeq);
+  if (ytApiReady && window.YT && window.YT.Player) {
+    try {
+      var player = new YT.Player(iframe, {
+        events: {
+          onReady: function (event) {
+            try { event.target.setVolume(100); } catch (e) { /* ignora */ }
+          }
+        }
+      });
+      ytPlayers.push(player);
+    } catch (e) { /* sem API: o vídeo segue sem o ajuste de volume */ }
+  } else {
+    ytPlayerQueue.push(iframe);
+  }
+}
+function wireYouTubeIframes(container) {
+  if (!container || !container.querySelectorAll) return;
+  var frames = container.querySelectorAll("iframe");
+  for (var i = 0; i < frames.length; i++) wireYouTubeIframe(frames[i]);
+}
+function flushYouTubeQueue() {
+  var queued = ytPlayerQueue;
+  ytPlayerQueue = [];
+  queued.forEach(function (iframe) {
+    if (iframe && iframe.isConnected) wireYouTubeIframe(iframe);
+  });
+}
+/* Carrega a API do YouTube depois de definir o callback, para não
+   perder o aviso de "pronta" se o script chegar antes do app.js. */
+window.onYouTubeIframeAPIReady = function () {
+  ytApiReady = true;
+  flushYouTubeQueue();
+};
+(function loadYouTubeApi() {
+  if (window.YT && window.YT.Player) {
+    ytApiReady = true;
+    flushYouTubeQueue();
+    return;
+  }
+  try {
+    var tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    var first = document.getElementsByTagName("script")[0];
+    if (first && first.parentNode) first.parentNode.insertBefore(tag, first);
+    else if (document.head) document.head.appendChild(tag);
+  } catch (e) { /* sem API: o vídeo segue sem o ajuste de volume */ }
+})();
 
 /* Sequência: dias ATIVOS seguidos com pelo menos uma pausa feita.
    Dias desativados não contam nem quebram a sequência. Se hoje ainda
@@ -480,6 +560,7 @@ function render() {
     if (bannerVideoKey !== lastBannerVideoKey) {
       $("bannerVideo").innerHTML = videoHtml(sug, true);
       lastBannerVideoKey = bannerVideoKey;
+      wireYouTubeIframes($("bannerVideo"));
     }
     maybeNotify(currentSlot, sug);
   } else {
@@ -537,6 +618,7 @@ function render() {
   if (html !== lastSlotListHtml) {
     list.innerHTML = html;
     lastSlotListHtml = html;
+    wireYouTubeIframes(list);
   }
 
   // Histórico — últimos 7 dias. Cada linha mostra, no mesmo espaço,
