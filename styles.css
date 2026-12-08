@@ -419,3 +419,16 @@ h2 { font-size: 1.125rem; margin: 2rem 0 .75rem; }
   .water-add-btn { width: 2.5rem; height: 2.5rem; min-width: 2.5rem; min-height: 2.5rem; font-size: 1rem; }
   .water-undo-btn { width: 2.25rem; height: 2.25rem; min-width: 2.25rem; min-height: 2.25rem; }
 }
+
+/* Menu discreto (☰) no topo: exportar e importar os dados (backup).
+   O painel abre abaixo do botão e fecha ao tocar fora ou no Esc. */
+.menu-wrap { position: relative; flex: none; }
+.menu-btn { min-height: 2.25rem; padding: .375rem .75rem; font-size: 1rem; }
+.menu-panel { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 100; min-width: 16rem; max-width: calc(100vw - 2rem); background: var(--surface); border: 1px solid var(--border); border-radius: 1rem; box-shadow: 0 8px 24px rgb(0 0 0 / .18); padding: .5rem; }
+.menu-panel[hidden] { display: none; }
+.menu-item { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); font-size: .9rem; font-weight: 600; padding: .625rem .75rem; border-radius: .75rem; min-height: 2.75rem; }
+.menu-item:hover { background: var(--surface-alt); }
+.menu-note { font-size: .8rem; color: var(--dim); margin: .5rem .75rem .25rem; }
+.menu-msg { font-size: .85rem; font-weight: 600; margin: .5rem .75rem; }
+.menu-msg.ok { color: var(--accent-strong); }
+.menu-msg.err { color: var(--coral); }

@@ -10,7 +10,7 @@
    versão do cache do service worker (sw.js). Ao publicar uma nova
    versão, mude este número E o cache do sw.js juntos, para os dois
    nunca ficarem diferentes. */
-var APP_VERSION = "14";
+var APP_VERSION = "15";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -893,6 +893,215 @@ window.addEventListener("appinstalled", function () {
   deferredInstallPrompt = null;
   isStandalone = true;
   updateInstallBtn();
+});
+
+/* Backup: exportar e importar os dados (marcações, avulsos, água,
+   dias da semana e configurações). Tudo fica no localStorage deste
+   navegador — se o app for desinstalado, os dados se perdem. O backup
+   é um arquivo JSON que pode ser guardado e importado depois, num
+   aparelho novo ou após reinstalar. A importação sobrescreve os dados
+   das chaves que vierem no arquivo e mantém o resto (não apaga nada
+   que não esteja no backup). */
+var BACKUP_APP_ID = "alongamento-a-cada-hora";
+var BACKUP_VERSION = 1;
+var BACKUP_PREFIXES = ["alongamento-", "along-notificado-"];
+
+function backupOwnKey(key) {
+  return BACKUP_PREFIXES.some(function (p) { return key.indexOf(p) === 0; });
+}
+function collectBackupData() {
+  var data = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var key = localStorage.key(i);
+      if (!key || !backupOwnKey(key)) continue;
+      try { data[key] = JSON.parse(localStorage.getItem(key)); }
+      catch (e) { data[key] = localStorage.getItem(key); }
+    }
+  } catch (e) { /* sem acesso ao storage: backup vazio */ }
+  return data;
+}
+function backupCounts(data) {
+  var marks = (data && data[MARKS_KEY] && typeof data[MARKS_KEY] === "object" && !Array.isArray(data[MARKS_KEY])) ? data[MARKS_KEY] : {};
+  var adhoc = (data && Array.isArray(data[ADHOC_KEY])) ? data[ADHOC_KEY].length : 0;
+  var water = (data && data[WATER_KEY] && typeof data[WATER_KEY] === "object" && !Array.isArray(data[WATER_KEY])) ? data[WATER_KEY] : {};
+  var glasses = 0;
+  Object.keys(water).forEach(function (k) {
+    var n = Number(water[k]);
+    if (isFinite(n) && n > 0) glasses += Math.floor(n);
+  });
+  return { days: Object.keys(marks).length, adhoc: adhoc, glasses: glasses };
+}
+function backupCountsText(c) {
+  return c.days + (c.days === 1 ? " dia com pausas" : " dias com pausas")
+    + " · " + c.adhoc + (c.adhoc === 1 ? " avulso" : " avulsos")
+    + " · " + c.glasses + (c.glasses === 1 ? " copo d'água" : " copos d'água");
+}
+function showMenuMsg(text, ok) {
+  var el = $("menuMsg");
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = text;
+  el.classList.toggle("ok", !!ok);
+  el.classList.toggle("err", !ok);
+}
+function setMenuOpen(open) {
+  var panel = $("menuPanel");
+  var btn = $("menuBtn");
+  if (!panel || !btn) return;
+  panel.hidden = !open;
+  btn.setAttribute("aria-expanded", open ? "true" : "false");
+}
+function exportBackup() {
+  var data = collectBackupData();
+  var payload = {
+    app: BACKUP_APP_ID,
+    version: BACKUP_VERSION,
+    exportedAt: new Date().toISOString(),
+    data: data
+  };
+  var filename = "alongamento-backup-" + dateKeyOf(new Date()) + ".json";
+  try {
+    var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showMenuMsg("Backup exportado ✓ — " + backupCountsText(backupCounts(data)), true);
+    return payload;
+  } catch (e) {
+    showMenuMsg("Não consegui exportar o backup neste navegador.", false);
+    return null;
+  }
+}
+/* Valida e limpa os dados de um backup antes de gravar: só entram
+   chaves próprias do app e só valores com o formato esperado; o resto
+   é descartado em vez de quebrar o app. */
+function sanitizeBackupData(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  var out = {};
+  Object.keys(raw).forEach(function (key) {
+    if (!backupOwnKey(key)) return; // ignora chaves estranhas
+    var v = raw[key];
+    if (key === MARKS_KEY) {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        var marks = {};
+        Object.keys(v).forEach(function (day) {
+          var dayMarks = v[day];
+          if (!dayMarks || typeof dayMarks !== "object" || Array.isArray(dayMarks)) return;
+          var kept = {};
+          Object.keys(dayMarks).forEach(function (h) {
+            if (dayMarks[h] === "done" || dayMarks[h] === "skipped") kept[h] = dayMarks[h];
+          });
+          if (Object.keys(kept).length > 0) marks[day] = kept;
+        });
+        out[key] = marks;
+      }
+    } else if (key === DISMISSED_KEY) {
+      if (Array.isArray(v)) out[key] = v.filter(function (x) { return typeof x === "string"; });
+    } else if (key === WEEKDAYS_KEY) {
+      if (Array.isArray(v) && v.length === 7 && v.every(function (x) { return typeof x === "boolean"; })) out[key] = v.slice();
+    } else if (key === ADHOC_KEY) {
+      if (Array.isArray(v)) {
+        out[key] = v.filter(function (e) {
+          return e && typeof e.id !== "undefined" && typeof e.dateKey === "string"
+            && typeof e.time === "string" && Array.isArray(e.parts) && e.parts.length > 0;
+        });
+      }
+    } else if (key === WATER_KEY) {
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        var water = {};
+        Object.keys(v).forEach(function (day) {
+          var n = Number(v[day]);
+          if (isFinite(n) && n > 0) water[day] = Math.floor(n);
+        });
+        out[key] = water;
+      }
+    } else if (key === SETTINGS_KEY) {
+      if (v === "1" || v === "0" || v === 1 || v === 0 || v === true || v === false) {
+        out[key] = (v === "1" || v === 1 || v === true) ? "1" : "0";
+      }
+    } else if (key.indexOf("along-notificado-") === 0) {
+      if (v === "1" || v === 1 || v === true) out[key] = "1";
+    } else {
+      out[key] = v; // chave própria futura: guarda como veio
+    }
+  });
+  return out;
+}
+function reloadStateFromStorage() {
+  state.marks = loadMarks();
+  state.dismissed = loadDismissed();
+  state.weekdays = loadWeekdays();
+  state.adhoc = loadAdhoc();
+  state.water = loadWater();
+  try { state.remindersEnabled = localStorage.getItem(SETTINGS_KEY) !== "0"; } catch (e) { state.remindersEnabled = true; }
+  state.viewKey = null;
+  state.openVideoHour = null;
+  state.notified = {};
+}
+function importBackupObject(obj) {
+  if (!obj || typeof obj !== "object" || obj.app !== BACKUP_APP_ID || !obj.data || typeof obj.data !== "object") {
+    return { ok: false, message: "Esse arquivo não é um backup do Alongamento a Cada Hora." };
+  }
+  var data = sanitizeBackupData(obj.data);
+  if (!data) return { ok: false, message: "Não consegui ler os dados desse backup." };
+  try {
+    Object.keys(data).forEach(function (key) {
+      // A maioria das chaves é guardada como JSON; o liga/desliga dos
+      // lembretes e as flags de notificação são guardadas como texto
+      // puro ("1"/"0") — gravar com JSON.stringify aqui guardaria
+      // '"0"' (com aspas) e o app leria como ligado.
+      if (key === SETTINGS_KEY || key.indexOf("along-notificado-") === 0) {
+        localStorage.setItem(key, String(data[key]));
+      } else {
+        localStorage.setItem(key, JSON.stringify(data[key]));
+      }
+    });
+  } catch (e) {
+    return { ok: false, message: "Não consegui salvar os dados importados neste navegador." };
+  }
+  reloadStateFromStorage();
+  render();
+  syncWidgetSnapshot();
+  return { ok: true, message: "Dados importados ✓ — " + backupCountsText(backupCounts(data)) };
+}
+
+$("menuBtn").addEventListener("click", function (e) {
+  e.stopPropagation();
+  setMenuOpen($("menuPanel").hidden);
+});
+document.addEventListener("click", function (e) {
+  var panel = $("menuPanel");
+  if (!panel || panel.hidden) return;
+  if (!e.target.closest(".menu-wrap")) setMenuOpen(false);
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") setMenuOpen(false);
+});
+$("exportBtn").addEventListener("click", function () { exportBackup(); });
+$("importBtn").addEventListener("click", function () {
+  if (!window.confirm("Importar o backup vai sobrescrever os dados deste navegador com os do arquivo. Continuar?")) return;
+  var input = $("importFileInput");
+  if (input) { input.value = ""; input.click(); }
+});
+$("importFileInput").addEventListener("change", function () {
+  var input = $("importFileInput");
+  var file = input && input.files && input.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var result;
+    try { result = importBackupObject(JSON.parse(reader.result)); }
+    catch (e) { result = { ok: false, message: "Não consegui ler esse arquivo — ele não parece ser um backup válido." }; }
+    showMenuMsg(result.message, result.ok);
+  };
+  reader.onerror = function () { showMenuMsg("Não consegui ler esse arquivo.", false); };
+  reader.readAsText(file);
 });
 
 /* Atualizações do PWA: o navegador só procura um service worker novo

@@ -19,7 +19,7 @@
 <body>
   <!-- Indicador de versão: triângulo discreto no canto superior direito,
        sempre visível por cima de tudo (não intercepta toques). -->
-  <div class="version-badge" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><polygon points="0,0 34,0 34,34" fill="#1d7a4f" fill-opacity="0.85" /><text id="versionBadgeText" x="24" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff" font-family="system-ui, sans-serif">V14</text></svg></div>
+  <div class="version-badge" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 34 34"><polygon points="0,0 34,0 34,34" fill="#1d7a4f" fill-opacity="0.85" /><text id="versionBadgeText" x="24" y="14" text-anchor="middle" font-size="9" font-weight="bold" fill="#ffffff" font-family="system-ui, sans-serif">V15</text></svg></div>
 
   <!-- Link do GitHub (triângulo no canto inferior esquerdo) -->
   <a class="github-badge" href="https://github.com/flauberjp/alongamento-a-cada-hora" target="_blank" rel="noopener noreferrer" aria-label="Ver o código no GitHub" title="Código no GitHub">
@@ -52,8 +52,19 @@
       <span id="installBtnWrap" class="install-top-wrap">
         <button type="button" id="installBtn" class="btn btn-primary install-top-btn" disabled>⬇ Instalar app</button>
       </span>
+      <!-- Menu discreto (☰): exportar e importar os dados (backup). -->
+      <div class="menu-wrap">
+        <button type="button" id="menuBtn" class="btn btn-ghost menu-btn" aria-label="Menu" aria-haspopup="true" aria-expanded="false" title="Menu">☰</button>
+        <div id="menuPanel" class="menu-panel" role="menu" hidden>
+          <button type="button" id="exportBtn" class="menu-item" role="menuitem">⬇ Exportar dados (backup)</button>
+          <button type="button" id="importBtn" class="menu-item" role="menuitem">⬆ Importar dados</button>
+          <p class="menu-note">O backup salva suas pausas, avulsos, água e configurações num arquivo. Guarde-o para restaurar depois de reinstalar o app.</p>
+          <p id="menuMsg" class="menu-msg" role="status" hidden></p>
+        </div>
+      </div>
       <button type="button" id="todayBtn" class="btn btn-ghost" hidden>Voltar para hoje</button>
     </header>
+    <input type="file" id="importFileInput" accept="application/json,.json" hidden />
 
     <p id="installHint" class="install-hint" role="status" hidden>No Chrome: menu <strong>⋮</strong> &gt; <strong>Instalar app</strong> / <strong>Adicionar à tela inicial</strong>. No iPhone ou iPad: toque em <strong>Compartilhar</strong> e depois em <strong>“Adicionar à Tela de Início”</strong>. <button type="button" id="installHintClose" class="install-hint-close" aria-label="Fechar dica de instalação">✕</button></p>
 
@@ -186,7 +197,7 @@
 
     <p id="footerNote" class="footer-note" hidden></p>
     <p class="footer-note">Seus dados ficam só neste navegador (localStorage). Os vídeos precisam de internet para o YouTube.</p>
-    <p id="appVersion" class="footer-note">Alongamento a Cada Hora · versão 14</p>
+    <p id="appVersion" class="footer-note">Alongamento a Cada Hora · versão 15</p>
   </main>
   <div id="updateBanner" class="update-banner" role="status" hidden>
     <span>Nova versão disponível</span>
