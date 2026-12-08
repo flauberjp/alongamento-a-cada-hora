@@ -10,7 +10,7 @@
    versão do cache do service worker (sw.js). Ao publicar uma nova
    versão, mude este número E o cache do sw.js juntos, para os dois
    nunca ficarem diferentes. */
-var APP_VERSION = "12";
+var APP_VERSION = "13";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -902,13 +902,13 @@ window.addEventListener("appinstalled", function () {
    "updatefound" e mostra um aviso discreto quando um worker novo fica
    instalado, (3) recarrega uma única vez quando o worker novo assume
    o controle e (4) pede uma verificação nova sempre que o app volta
-   para o primeiro plano ou a janela ganha o foco. */
+   para o primeiro plano ou a janela ganha o foco — e NUNCA recarrega
+   sozinha quando o worker novo assume o controle: recarregar no meio
+   de um vídeo recomeçava o vídeo do zero, mudo. Quem atualiza é o
+   usuário, tocando em "Atualizar agora" no aviso. */
 var swRegistration = null;
 var swUpdateWaiting = null;
 var swReloading = false;
-var swHadController = !!(
-  typeof navigator !== "undefined" && navigator.serviceWorker && navigator.serviceWorker.controller
-);
 
 function showUpdateBanner() {
   var banner = $("updateBanner");
@@ -967,10 +967,13 @@ if ("serviceWorker" in navigator && (location.protocol === "http:" || location.p
     }).catch(function () { /* sem service worker: o app continua funcionando */ });
   });
   navigator.serviceWorker.addEventListener("controllerchange", function () {
-    /* Na primeira instalação não havia controlador antes: não recarrega.
-       Recarrega só quando já havia um worker controlando a página (ou
-       quando uma atualização estava aguardando). */
-    if (swHadController || swUpdateWaiting) reloadForUpdate();
+    /* O worker novo assumiu o controle, mas a página NÃO recarrega
+       sozinha: recarregar aqui recomeçava do zero (e mudo) qualquer
+       vídeo que estivesse tocando — foi o que aconteceu com o vídeo
+       das 9h quando a versão 12 chegou. O aviso de atualização
+       aparece e quem escolhe a hora de atualizar é o usuário, tocando
+       em "Atualizar agora". */
+    showUpdateBanner();
   });
   document.addEventListener("visibilitychange", function () {
     if (!document.hidden) requestSwUpdate();
