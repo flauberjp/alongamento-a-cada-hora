@@ -18,7 +18,7 @@
   ],
   "lang": "pt-BR",
   "name": "Alongamento a Cada Hora",
-  "orientation": "portrait",
+  "orientation": "any",
   "scope": ".",
   "short_name": "Alongamento",
   "shortcuts": [
