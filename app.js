@@ -10,7 +10,7 @@
    versão do cache do service worker (sw.js). Ao publicar uma nova
    versão, mude este número E o cache do sw.js juntos, para os dois
    nunca ficarem diferentes. */
-var APP_VERSION = "16";
+var APP_VERSION = "17";
 
 var SLOT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
 
@@ -753,7 +753,20 @@ $("slotList").addEventListener("click", function (e) {
   else if (action === "clear") setMark(viewDateKey, hour, null);
   else if (action === "video") {
     var todayKey = dateKeyOf(state.now);
-    var isAutoShown = state.openVideoHour === null && state.viewKey === null && hour === state.now.getHours();
+    var currentHour = state.now.getHours();
+    var viewingToday = state.viewKey === null;
+    var currentSlot = (viewingToday && isActiveDayKey(todayKey) && SLOT_HOURS.indexOf(currentHour) !== -1) ? currentHour : null;
+    var autoKey = currentSlot !== null ? todayKey + "-" + currentSlot : null;
+    var reminderDue = currentSlot !== null && getMarksFor(todayKey)[currentSlot] === undefined;
+    /* O vídeo só está aberto sozinho quando nenhum outro foi aberto
+       manualmente, a pausa da hora atual ainda não foi marcada e o
+       usuário ainda não o fechou. Antes o teste era só "é a hora
+       atual", então depois de marcar "Alonguei" (o vídeo automático
+       some, porque reminderDue vira falso) ou de fechar o vídeo, o
+       clique caía no ramo de fechar o automático e nunca abria o
+       vídeo — o botão parecia desabilitado. */
+    var isAutoShown = state.openVideoHour === null && currentSlot !== null && hour === currentSlot
+      && reminderDue && autoKey !== null && state.dismissed.indexOf(autoKey) === -1;
     if (state.openVideoHour === hour) {
       state.openVideoHour = null;
     } else if (isAutoShown) {
